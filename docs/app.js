@@ -332,7 +332,33 @@ document.getElementById("dNube").addEventListener("close", function(){
   if (this.returnValue !== "ok") return;
   var u = document.getElementById("sUrl").value.trim();
   try { localStorage.setItem(CLAVE_URL, u); } catch(e){}
-  if (u) subir(); else aviso("solo en este aparato");
+  if (!u){ aviso("solo en este aparato"); return; }
+
+  // Al conectar por primera vez, mirar ANTES de escribir. Si no, el aparato
+  // vacío (la Mac recién instalada) subiría el vacío y borraría la hoja.
+  aviso("conectando…");
+  fetch(u).then(function(r){ return r.json(); }).then(function(d){
+    var remoto = (d && d.items) ? d.items : [];
+    if (remoto.length){
+      if (est.items.length && !confirm(
+          "La hoja ya tiene " + remoto.length + " elementos y este aparato tiene " +
+          est.items.length + ".\n\nSe queda con lo de la hoja. ¿Continuar?")) {
+        try { localStorage.removeItem(CLAVE_URL); } catch(e){}
+        aviso("sin conectar · respalda y vuelve a intentar", true);
+        return;
+      }
+      est = { proyectos: d.proyectos || [], items: remoto };
+      try { localStorage.setItem(CLAVE, JSON.stringify(est)); } catch(e){}
+      pintar(); aviso("conectado · " + remoto.length + " elementos de la hoja");
+    } else if (est.items.length){
+      subir();                                  // la hoja está vacía: la llenamos
+    } else {
+      aviso("conectado · hoja vacía");
+    }
+  }).catch(function(){
+    try { localStorage.removeItem(CLAVE_URL); } catch(e){}
+    aviso("no se pudo conectar · revisa la dirección", true);
+  });
 });
 document.addEventListener("visibilitychange", function(){
   if (document.visibilityState === "visible" && urlNube()) bajar();
