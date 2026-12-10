@@ -246,11 +246,12 @@ function pieBotones(){
 function abrirImportar(){
   document.getElementById("tTit").textContent = "Importar";
   document.getElementById("tAyuda").textContent =
-    "Pega acá el texto que te pasaron. Reemplaza todo lo que tengas ahora.";
+    "Pega acá lo que te pasaron. «Agregar» lo suma a lo que ya tienes; " +
+    "«Reemplazar» borra todo y deja solo esto.";
   document.getElementById("tTexto").value = "";
   document.getElementById("tTexto").readOnly = false;
-  document.getElementById("tOk").textContent = "Importar";
   document.getElementById("tOk").hidden = false;
+  document.getElementById("tSumar").hidden = false;
   document.getElementById("dTexto").showModal();
 }
 function abrirRespaldo(){
@@ -260,18 +261,37 @@ function abrirRespaldo(){
   document.getElementById("tTexto").value = JSON.stringify(est);
   document.getElementById("tTexto").readOnly = true;
   document.getElementById("tOk").hidden = true;
+  document.getElementById("tSumar").hidden = true;
   document.getElementById("dTexto").showModal();
   document.getElementById("tTexto").select();
 }
 document.getElementById("dTexto").addEventListener("close", function(){
-  if (this.returnValue !== "ok") return;
+  var modo = this.returnValue;
+  if (modo !== "ok" && modo !== "sumar") return;
   var crudo = document.getElementById("tTexto").value.trim();
   if (!crudo) return;
   var d;
   try { d = JSON.parse(crudo); }
   catch(e){ alert("Ese texto no se entiende. Cópialo completo."); return; }
   if (!d || !Array.isArray(d.items)){ alert("Falta la lista de elementos."); return; }
-  est = { proyectos: d.proyectos || [], items: d.items };
+
+  if (modo === "ok"){
+    if (est.items.length && !confirm("Esto borra tus " + est.items.length +
+        " elementos y deja solo lo pegado. ¿Seguro?")) return;
+    est = { proyectos: d.proyectos || [], items: d.items };
+  } else {
+    // Sumar: proyectos que no existan, e ids nuevos para no pisar nada.
+    var hay = {}; est.proyectos.forEach(function(p){ hay[p.id] = true; });
+    (d.proyectos || []).forEach(function(p){ if (!hay[p.id]) est.proyectos.push(p); });
+    var max = est.items.reduce(function(m,x){ return Math.max(m, x.orden||0); }, 0);
+    var nuevos = 0;
+    d.items.forEach(function(x){
+      if (!x || !x.titulo) return;
+      est.items.push({ id: uid(), proy: x.proy || "", tipo: x.tipo || "pendiente",
+        titulo: x.titulo, cuerpo: x.cuerpo || "", estado: x.estado || "pendiente",
+        orden: (typeof x.orden === "number") ? x.orden : max + 10 * (++nuevos) });
+    });
+  }
   pestana = "hoy";
   guardar(); pintar();
 });
