@@ -84,6 +84,8 @@
   .barra{flex:1; height:6px; background:var(--raya); border-radius:3px; overflow:hidden}
   .barra i{display:block; height:100%; background:var(--listo); width:0; transition:width .3s}
 
+  .nube{font-family:var(--num); font-size:11px; color:var(--tenue); margin:-2px 0 6px}
+  .nube.mal{color:var(--ambar)}
   .pie{margin-top:34px; padding-top:18px; border-top:1px solid var(--raya);
        display:flex; gap:9px; flex-wrap:wrap}
   .pie button{background:transparent; border:1px solid var(--raya); color:var(--tenue);
@@ -120,6 +122,8 @@
     <span class="barra"><i id="relleno"></i></span>
   </div>
 
+  <div id="nube" class="nube"></div>
+
   <h2>Lo que viene</h2>
   <div class="marcador" id="marcador"></div>
   <ul id="siguientes"></ul>
@@ -129,6 +133,7 @@
     <button id="bImportar">Importar</button>
     <button id="bExportar">Respaldar</button>
     <button id="bHechas">Ver hechas</button>
+    <button id="bNube">Sincronizar</button>
   </div>
 </div>
 
@@ -145,6 +150,14 @@
   <p>Pega acá el texto que te pasé. Se suma a lo que ya tienes, no lo borra.</p>
   <textarea id="iTexto" placeholder='[{"proyecto":"…","titulo":"…"}]'></textarea>
   <div class="acc"><button class="no" value="x">Cancelar</button><button class="ok" value="ok">Importar</button></div>
+</form></dialog>
+
+<dialog id="dNube"><form method="dialog" class="dlg">
+  <h3>Sincronizar</h3>
+  <p>Pega la dirección del Apps Script de tu hoja. Se guarda solo en este
+     aparato — ponla también en el otro y los dos verán lo mismo.</p>
+  <input id="sUrl" placeholder="https://script.google.com/macros/s/.../exec">
+  <div class="acc"><button class="no" value="x">Cancelar</button><button class="ok" value="ok">Guardar</button></div>
 </form></dialog>
 
 <dialog id="dExportar"><form method="dialog" class="dlg">
@@ -240,7 +253,7 @@ function marcar(pid){
   if (!p) return;
   p.estado = "hecha";
   p.hechoEl = new Date().toISOString().slice(0,10);
-  guardar(); pintar();
+  guardar(); pintar(); subir();
 }
 
 document.getElementById("bAgregar").addEventListener("click", function(){
@@ -258,7 +271,7 @@ document.getElementById("dAgregar").addEventListener("close", function(){
     proyecto: document.getElementById("nProy").value.trim(),
     nota: document.getElementById("nNota").value.trim(),
     orden: max + 10, estado:"pendiente" });
-  guardar(); pintar();
+  guardar(); pintar(); subir();
 });
 
 document.getElementById("bImportar").addEventListener("click", function(){
@@ -281,7 +294,7 @@ document.getElementById("dImportar").addEventListener("close", function(){
       orden: (typeof x.orden === "number") ? x.orden : max + 10 * (i+1),
       estado: "pendiente" });
   });
-  guardar(); pintar();
+  guardar(); pintar(); subir();
 });
 
 document.getElementById("bExportar").addEventListener("click", function(){
@@ -297,7 +310,62 @@ document.getElementById("bHechas").addEventListener("click", function(){
   alert(hechas.map(function(x){ return (x.hechoEl||"") + "  " + x.titulo; }).join("\n"));
 });
 
-cargar(); pintar();
+
+// ───────── sincronización con tu hoja de cálculo ─────────
+var URL_NUBE = "url_nube_camino";
+var sincronizando = false;
+
+function urlNube(){ try { return localStorage.getItem(URL_NUBE) || ""; } catch(e){ return ""; } }
+
+function avisoNube(texto, mal){
+  var d = document.getElementById("nube");
+  d.textContent = texto || "";
+  d.className = "nube" + (mal ? " mal" : "");
+}
+
+function bajar(){
+  var u = urlNube();
+  if (!u) { avisoNube("solo en este aparato · toca Sincronizar"); return Promise.resolve(); }
+  avisoNube("buscando cambios…");
+  return fetch(u, {method:"GET"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (!d || !d.ok) throw new Error("respuesta rara");
+      est.piezas = d.piezas || [];
+      guardar(); pintar();
+      avisoNube("al día · " + new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}));
+    })
+    .catch(function(){ avisoNube("sin conexión con la hoja · se usa lo de este aparato", true); });
+}
+
+function subir(){
+  var u = urlNube();
+  if (!u || sincronizando) return;
+  sincronizando = true;
+  avisoNube("guardando…");
+  fetch(u, {method:"POST", body: JSON.stringify({piezas: est.piezas})})
+    .then(function(){ avisoNube("guardado · " + new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})); })
+    .catch(function(){ avisoNube("no se pudo guardar en la hoja · está en este aparato", true); })
+    .then(function(){ sincronizando = false; });
+}
+
+document.getElementById("bNube").addEventListener("click", function(){
+  document.getElementById("sUrl").value = urlNube();
+  document.getElementById("dNube").showModal();
+});
+document.getElementById("dNube").addEventListener("close", function(){
+  if (this.returnValue !== "ok") return;
+  var u = document.getElementById("sUrl").value.trim();
+  try { localStorage.setItem(URL_NUBE, u); } catch(e){}
+  if (u) { bajar().then(subir); } else { avisoNube("solo en este aparato · toca Sincronizar"); }
+});
+
+// Al abrir la app y cada vez que vuelves a ella, trae lo último.
+document.addEventListener("visibilitychange", function(){
+  if (document.visibilityState === "visible") bajar();
+});
+
+cargar(); pintar(); bajar();
 if ("serviceWorker" in navigator){
   window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
 }
