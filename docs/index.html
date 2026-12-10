@@ -9,14 +9,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Camino">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <style>
   :root{
     --fondo:#F6F5F2; --hoja:#FFFFFF; --tinta:#1B1D22; --tenue:#6A6E78;
-    --raya:#E2E1DC; --raya-suave:#EEEDE9;
-    --tono:#39418C; --tono-claro:#E8E9F4; --ambar:#B5721F; --ambar-claro:#FBF0DC;
+    --raya:#E2E1DC; --raya-suave:#EFEEEA;
+    --tono:#39418C; --tono-claro:#E8E9F4;
+    --ambar:#B5721F; --ambar-claro:#FBF0DC;
     --listo:#2F6B45; --listo-claro:#E9F2EC;
     --ui:"Outfit",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
     --num:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -24,7 +24,7 @@
   @media (prefers-color-scheme:dark){
     :root{
       --fondo:#131419; --hoja:#1C1E25; --tinta:#ECEDF2; --tenue:#9498A4;
-      --raya:#2B2E37; --raya-suave:#24262E;
+      --raya:#2B2E37; --raya-suave:#23252C;
       --tono:#93A0E8; --tono-claro:#1E2238;
       --ambar:#E0A95C; --ambar-claro:#2A2114;
       --listo:#7FC396; --listo-claro:#17251B;
@@ -32,343 +32,159 @@
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0}
-  body{
-    background:var(--fondo); color:var(--tinta); font-family:var(--ui);
-    font-size:16px; line-height:1.5; -webkit-text-size-adjust:100%;
-    padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 40px);
-  }
-  .hoja{max-width:620px; margin:0 auto; padding:22px 16px 60px}
+  body{background:var(--fondo); color:var(--tinta); font-family:var(--ui);
+       font-size:16px; line-height:1.5; -webkit-text-size-adjust:100%;
+       padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
 
-  header{margin-bottom:22px}
-  .fecha{font-family:var(--num); font-size:11px; font-weight:700; letter-spacing:.14em;
-         text-transform:uppercase; color:var(--tono); margin-bottom:5px}
-  h1{font-size:27px; font-weight:700; letter-spacing:-.025em; margin:0}
+  /* ── cabecera y pestañas ── */
+  .tope{position:sticky; top:0; z-index:5; background:var(--fondo);
+        padding-top:env(safe-area-inset-top); border-bottom:1px solid var(--raya)}
+  .tope .dentro{max-width:680px; margin:0 auto; padding:14px 16px 0}
+  .fecha{font-family:var(--num); font-size:10.5px; font-weight:700; letter-spacing:.14em;
+         text-transform:uppercase; color:var(--tono)}
+  h1{font-size:22px; font-weight:700; letter-spacing:-.02em; margin:2px 0 11px}
+  .pestanas{display:flex; gap:7px; overflow-x:auto; padding:0 16px 11px;
+            max-width:680px; margin:0 auto; scrollbar-width:none}
+  .pestanas::-webkit-scrollbar{display:none}
+  .pestanas button{flex:none; border:1px solid var(--raya); background:var(--hoja);
+      color:var(--tenue); font-family:var(--ui); font-size:13.5px; font-weight:600;
+      padding:8px 13px; border-radius:20px; cursor:pointer; white-space:nowrap}
+  .pestanas button.viva{background:var(--tono); border-color:var(--tono); color:#fff}
+  .pestanas button .n{font-family:var(--num); font-size:11px; opacity:.75; margin-left:5px}
+
+  .hoja-c{max-width:680px; margin:0 auto; padding:18px 16px 70px}
 
   h2{font-family:var(--num); font-size:10.5px; font-weight:700; letter-spacing:.14em;
-     text-transform:uppercase; color:var(--tenue); margin:30px 0 10px}
+     text-transform:uppercase; color:var(--tenue); margin:26px 0 9px;
+     display:flex; align-items:center; gap:9px}
+  h2:first-child{margin-top:4px}
+  h2 .mas{margin-left:auto; border:1px solid var(--raya); background:transparent;
+          color:var(--tono); font-family:var(--num); font-size:11px; font-weight:700;
+          padding:5px 9px; border-radius:4px; cursor:pointer}
 
-  .hoy{background:var(--hoja); border:1px solid var(--raya); border-top:3px solid var(--ambar);
-       border-radius:5px; padding:20px}
-  .hoy .et{font-family:var(--num); font-size:10px; font-weight:700; letter-spacing:.13em;
-           text-transform:uppercase; color:var(--ambar); margin-bottom:9px}
-  .hoy .tit{font-size:21px; font-weight:600; line-height:1.3; letter-spacing:-.015em; margin:0}
-  .hoy .nota{font-size:14px; color:var(--tenue); margin:7px 0 0}
-  .hoy .proy{display:inline-block; font-size:13px; color:var(--tenue); margin-top:11px}
+  .tarjeta{background:var(--hoja); border:1px solid var(--raya); border-radius:6px;
+           padding:13px 14px; margin-bottom:8px; display:flex; gap:11px; align-items:flex-start}
+  .tarjeta.hecha{opacity:.55}
+  .tarjeta .marca{flex:none; width:22px; height:22px; margin-top:1px; border-radius:4px;
+      border:1.5px solid var(--raya); background:transparent; cursor:pointer; padding:0;
+      display:flex; align-items:center; justify-content:center; color:#fff;
+      font-family:var(--num); font-size:13px; font-weight:700; line-height:1}
+  .tarjeta.hecha .marca{background:var(--listo); border-color:var(--listo)}
+  .tarjeta .cuerpo{flex:1; min-width:0}
+  .tarjeta .tit{font-size:15.5px; font-weight:600; line-height:1.35; overflow-wrap:anywhere;
+                border-radius:3px; padding:1px 3px; margin:-1px -3px}
+  .tarjeta.hecha .tit{text-decoration:line-through}
+  .tarjeta .sub{font-size:13px; color:var(--tenue); margin-top:3px; overflow-wrap:anywhere;
+                white-space:pre-wrap; border-radius:3px; padding:1px 3px; margin-left:-3px}
+  .tarjeta .proy{font-size:12px; color:var(--tenue); margin-top:5px}
+  .tit:focus, .sub:focus{outline:2px solid var(--tono); outline-offset:0}
+  .tarjeta .x{flex:none; background:transparent; border:0; color:var(--raya); cursor:pointer;
+              font-family:var(--num); font-size:17px; font-weight:700; padding:2px 5px; line-height:1.1}
+  .tarjeta .x:active{color:var(--ambar)}
 
-  button{font-family:var(--ui); cursor:pointer; border:0; border-radius:5px}
-  button:focus-visible{outline:2px solid var(--tono); outline-offset:2px}
-  .grande{display:block; width:100%; margin-top:16px; padding:15px;
-          background:var(--tono); color:#fff; font-size:16px; font-weight:600}
-  .grande:active{opacity:.85}
+  .tarjeta.meta{border-left:3px solid var(--tono)}
+  .tarjeta.texto{display:block}
+  .tarjeta.texto .tit{font-size:14.5px; margin-bottom:8px}
+  .tarjeta.texto pre{white-space:pre-wrap; font-family:var(--num); font-size:12.5px;
+      line-height:1.6; background:var(--fondo); border:1px solid var(--raya-suave);
+      border-radius:4px; padding:11px 12px; margin:0; overflow-wrap:anywhere;
+      max-height:260px; overflow-y:auto}
+  .tarjeta.texto .pie2{display:flex; gap:8px; margin-top:9px}
+  .tarjeta.texto button{border:1px solid var(--raya); background:transparent; color:var(--tono);
+      font-family:var(--num); font-size:11px; font-weight:700; padding:8px 12px;
+      border-radius:4px; cursor:pointer; min-height:38px}
+  .tarjeta.texto button.ok{background:var(--listo); border-color:var(--listo); color:#fff}
 
-  ul{list-style:none; margin:0; padding:0}
-  li.fila{display:flex; align-items:flex-start; gap:12px; background:var(--hoja);
-          border:1px solid var(--raya); border-radius:5px; padding:13px 14px; margin-bottom:8px}
-  li.fila .cuerpo{flex:1; min-width:0}
-  li.fila .t{font-size:15px; font-weight:500; line-height:1.35; overflow-wrap:anywhere}
-  li.fila .n{font-size:12.5px; color:var(--tenue); margin-top:2px; overflow-wrap:anywhere}
-  li.fila .p{font-size:12px; color:var(--tenue); margin-top:4px}
-  li.fila .ok{flex:none; background:var(--raya-suave); color:var(--tenue);
-              font-family:var(--num); font-size:11px; font-weight:700; padding:9px 11px; min-height:38px}
-  li.fila .ok:active{background:var(--listo-claro); color:var(--listo)}
+  .hoy1{background:var(--hoja); border:1px solid var(--raya); border-top:3px solid var(--ambar);
+        border-radius:6px; padding:19px; margin-bottom:14px}
+  .hoy1 .et{font-family:var(--num); font-size:10px; font-weight:700; letter-spacing:.13em;
+            text-transform:uppercase; color:var(--ambar); margin-bottom:8px}
+  .hoy1 .t{font-size:20px; font-weight:600; line-height:1.3; letter-spacing:-.01em}
+  .hoy1 .n{font-size:13.5px; color:var(--tenue); margin-top:6px; white-space:pre-wrap}
+  .hoy1 .p{font-size:13px; color:var(--tenue); margin-top:9px}
+  .hoy1 .b{display:block; width:100%; margin-top:15px; padding:14px; border:0; border-radius:6px;
+           background:var(--tono); color:#fff; font-family:var(--ui); font-size:16px;
+           font-weight:600; cursor:pointer}
 
-  .vacio{background:var(--hoja); border:1px dashed var(--raya); border-radius:5px;
-         padding:26px 20px; text-align:center; color:var(--tenue); font-size:14.5px}
-
-  .marcador{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:4px}
-  .marcador span{font-family:var(--num); font-size:11.5px; font-weight:700;
-                 background:var(--tono-claro); color:var(--tono); padding:6px 10px; border-radius:4px}
-
-  .logro{display:flex; align-items:center; gap:11px; font-family:var(--num);
-         font-size:11.5px; font-weight:700; color:var(--tenue); margin:26px 0 8px}
+  .avance{display:flex; align-items:center; gap:11px; font-family:var(--num);
+          font-size:11px; font-weight:700; color:var(--tenue); margin:14px 0 4px}
   .barra{flex:1; height:6px; background:var(--raya); border-radius:3px; overflow:hidden}
   .barra i{display:block; height:100%; background:var(--listo); width:0; transition:width .3s}
-
-  .nube{font-family:var(--num); font-size:11px; color:var(--tenue); margin:-2px 0 6px}
+  .nube{font-family:var(--num); font-size:11px; color:var(--tenue); margin:6px 0 0}
   .nube.mal{color:var(--ambar)}
-  .pie{margin-top:34px; padding-top:18px; border-top:1px solid var(--raya);
-       display:flex; gap:9px; flex-wrap:wrap}
+
+  .vacio{background:var(--hoja); border:1px dashed var(--raya); border-radius:6px;
+         padding:22px 18px; text-align:center; color:var(--tenue); font-size:14px}
+
+  .pie{margin-top:32px; padding-top:16px; border-top:1px solid var(--raya);
+       display:flex; gap:8px; flex-wrap:wrap}
   .pie button{background:transparent; border:1px solid var(--raya); color:var(--tenue);
-              font-family:var(--num); font-size:11px; font-weight:700; padding:9px 12px; min-height:40px}
+      font-family:var(--num); font-size:11px; font-weight:700; padding:9px 12px;
+      border-radius:5px; cursor:pointer; min-height:40px}
   .pie button:active{border-color:var(--tono); color:var(--tono)}
 
-  dialog{border:0; border-radius:7px; padding:0; max-width:92vw; width:460px;
+  dialog{border:0; border-radius:8px; padding:0; max-width:93vw; width:470px;
          background:var(--hoja); color:var(--tinta)}
-  dialog::backdrop{background:rgba(0,0,0,.45)}
+  dialog::backdrop{background:rgba(0,0,0,.5)}
   .dlg{padding:20px}
-  .dlg h3{margin:0 0 5px; font-size:18px; font-weight:700}
-  .dlg p{margin:0 0 13px; font-size:13.5px; color:var(--tenue); line-height:1.5}
-  .dlg textarea, .dlg input{width:100%; font-family:var(--ui); font-size:15px; color:var(--tinta);
-       background:var(--fondo); border:1px solid var(--raya); border-radius:5px; padding:11px; margin-bottom:9px}
-  .dlg textarea{font-family:var(--num); font-size:12px; min-height:140px; resize:vertical}
-  .dlg .acc{display:flex; gap:9px; justify-content:flex-end; margin-top:5px}
-  .dlg .acc button{padding:11px 16px; font-size:14px; font-weight:600}
+  .dlg h3{margin:0 0 6px; font-size:18px; font-weight:700}
+  .dlg p{margin:0 0 12px; font-size:13.5px; color:var(--tenue); line-height:1.5}
+  .dlg input, .dlg textarea, .dlg select{width:100%; font-family:var(--ui); font-size:15px;
+      color:var(--tinta); background:var(--fondo); border:1px solid var(--raya);
+      border-radius:5px; padding:11px; margin-bottom:9px}
+  .dlg textarea{font-family:var(--num); font-size:12px; min-height:130px; resize:vertical}
+  .dlg .acc{display:flex; gap:9px; justify-content:flex-end; margin-top:4px}
+  .dlg .acc button{padding:11px 16px; font-size:14px; font-weight:600; border:0;
+                   border-radius:5px; cursor:pointer}
   .dlg .acc .ok{background:var(--tono); color:#fff}
   .dlg .acc .no{background:var(--raya-suave); color:var(--tenue)}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="hoja">
-  <header>
+
+<div class="tope">
+  <div class="dentro">
     <div class="fecha" id="fecha"></div>
     <h1>Camino al millón</h1>
-  </header>
-
-  <div id="hoy"></div>
-
-  <div class="logro">
-    <span id="cuenta">0 hechas</span>
-    <span class="barra"><i id="relleno"></i></span>
   </div>
-
-  <div id="nube" class="nube"></div>
-
-  <h2>Lo que viene</h2>
-  <div class="marcador" id="marcador"></div>
-  <ul id="siguientes"></ul>
-
-  <div class="pie">
-    <button id="bAgregar">+ Agregar</button>
-    <button id="bImportar">Importar</button>
-    <button id="bExportar">Respaldar</button>
-    <button id="bHechas">Ver hechas</button>
-    <button id="bNube">Sincronizar</button>
-  </div>
+  <div class="pestanas" id="pestanas"></div>
 </div>
 
-<dialog id="dAgregar"><form method="dialog" class="dlg">
-  <h3>Agregar</h3>
-  <input id="nTitulo" placeholder="Qué hay que hacer" required>
-  <input id="nProy" placeholder="Proyecto (opcional)">
-  <input id="nNota" placeholder="Nota, opcional">
-  <div class="acc"><button class="no" value="x">Cancelar</button><button class="ok" id="nOk" value="ok">Agregar</button></div>
+<div class="hoja-c" id="lienzo"></div>
+
+<dialog id="dNuevo"><form method="dialog" class="dlg">
+  <h3 id="nTit">Agregar</h3>
+  <input id="nTitulo" placeholder="Título" required>
+  <textarea id="nCuerpo" placeholder="Detalle (opcional)"></textarea>
+  <div class="acc"><button type="submit" class="no" value="x">Cancelar</button>
+    <button type="submit" class="ok" value="ok">Agregar</button></div>
 </form></dialog>
 
-<dialog id="dImportar"><form method="dialog" class="dlg">
-  <h3>Importar</h3>
-  <p>Pega acá el texto que te pasé. Se suma a lo que ya tienes, no lo borra.</p>
-  <textarea id="iTexto" placeholder='[{"proyecto":"…","titulo":"…"}]'></textarea>
-  <div class="acc"><button class="no" value="x">Cancelar</button><button class="ok" value="ok">Importar</button></div>
+<dialog id="dProy"><form method="dialog" class="dlg">
+  <h3>Proyecto nuevo</h3>
+  <input id="pNombre" placeholder="Nombre (ej. 🎨 Taller)" required>
+  <div class="acc"><button type="submit" class="no" value="x">Cancelar</button>
+    <button type="submit" class="ok" value="ok">Crear</button></div>
+</form></dialog>
+
+<dialog id="dTexto"><form method="dialog" class="dlg">
+  <h3 id="tTit">Importar</h3>
+  <p id="tAyuda"></p>
+  <textarea id="tTexto"></textarea>
+  <div class="acc"><button type="submit" class="no" value="x">Cerrar</button>
+    <button type="submit" class="ok" value="ok" id="tOk">Importar</button></div>
 </form></dialog>
 
 <dialog id="dNube"><form method="dialog" class="dlg">
   <h3>Sincronizar</h3>
-  <p>Pega la dirección del Apps Script de tu hoja. Se guarda solo en este
-     aparato — ponla también en el otro y los dos verán lo mismo.</p>
+  <p>Pega la dirección del Apps Script de tu hoja. Se guarda solo en este aparato.
+     Si la dejas vacía, todo queda en este teléfono y nada se comparte.</p>
   <input id="sUrl" placeholder="https://script.google.com/macros/s/.../exec">
-  <div class="acc"><button class="no" value="x">Cancelar</button><button class="ok" value="ok">Guardar</button></div>
+  <div class="acc"><button type="submit" class="no" value="x">Cancelar</button>
+    <button type="submit" class="ok" value="ok">Guardar</button></div>
 </form></dialog>
 
-<dialog id="dExportar"><form method="dialog" class="dlg">
-  <h3>Respaldo</h3>
-  <p>Cópialo y guárdalo donde quieras. Con esto recuperas todo si cambias de teléfono o se borran los datos.</p>
-  <textarea id="eTexto" readonly></textarea>
-  <div class="acc"><button class="ok" value="ok">Listo</button></div>
-</form></dialog>
-
-<script>
-"use strict";
-var CLAVE = "camino_al_millon_v1";
-var est = { piezas: [] };
-
-function cargar(){
-  try { var d = JSON.parse(localStorage.getItem(CLAVE) || "null"); if (d && d.piezas) est = d; }
-  catch(e){}
-}
-function guardar(){
-  try { localStorage.setItem(CLAVE, JSON.stringify(est)); }
-  catch(e){ alert("No se pudo guardar en este teléfono. Respalda tus datos."); }
-}
-function id(){ return "p" + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
-function pendientes(){
-  return est.piezas.filter(function(p){ return p.estado !== "hecha"; })
-                   .sort(function(a,b){ return (a.orden||0) - (b.orden||0); });
-}
-
-function pintar(){
-  var hoy = new Date();
-  document.getElementById("fecha").textContent =
-    hoy.toLocaleDateString("es-PE", {weekday:"long", day:"numeric", month:"long"});
-
-  var pend = pendientes();
-  var caja = document.getElementById("hoy");
-  caja.textContent = "";
-
-  if (!pend.length){
-    var v = document.createElement("div");
-    v.className = "vacio";
-    v.textContent = est.piezas.length
-      ? "No queda nada pendiente. Cuando se acaba la cola toca producir, no improvisar."
-      : "Todavía no hay nada. Toca Importar para traer tu lista, o Agregar para escribir la primera.";
-    caja.appendChild(v);
-  } else {
-    var p = pend[0];
-    var d = document.createElement("div"); d.className = "hoy";
-    var et = document.createElement("div"); et.className = "et"; et.textContent = "Hoy toca";
-    var t = document.createElement("p"); t.className = "tit"; t.textContent = p.titulo;
-    d.appendChild(et); d.appendChild(t);
-    if (p.nota){ var n = document.createElement("p"); n.className="nota"; n.textContent = p.nota; d.appendChild(n); }
-    if (p.proyecto){ var pr = document.createElement("span"); pr.className="proy"; pr.textContent = p.proyecto; d.appendChild(pr); }
-    var b = document.createElement("button"); b.className = "grande"; b.textContent = "Ya lo hice";
-    b.addEventListener("click", function(){ marcar(p.id); });
-    d.appendChild(b);
-    caja.appendChild(d);
-  }
-
-  var hechas = est.piezas.filter(function(x){ return x.estado === "hecha"; }).length;
-  var total = est.piezas.length;
-  document.getElementById("cuenta").textContent = hechas + " de " + total + " hechas";
-  document.getElementById("relleno").style.width = total ? (hechas/total*100) + "%" : "0";
-
-  var porProy = {};
-  pend.forEach(function(x){ var k = x.proyecto || "Sin proyecto"; porProy[k] = (porProy[k]||0)+1; });
-  var m = document.getElementById("marcador"); m.textContent = "";
-  Object.keys(porProy).forEach(function(k){
-    var s = document.createElement("span"); s.textContent = k + " " + porProy[k]; m.appendChild(s);
-  });
-
-  var ul = document.getElementById("siguientes"); ul.textContent = "";
-  pend.slice(1, 7).forEach(function(x){
-    var li = document.createElement("li"); li.className = "fila";
-    var c = document.createElement("div"); c.className = "cuerpo";
-    var t2 = document.createElement("div"); t2.className = "t"; t2.textContent = x.titulo; c.appendChild(t2);
-    if (x.nota){ var n2 = document.createElement("div"); n2.className="n"; n2.textContent = x.nota; c.appendChild(n2); }
-    if (x.proyecto){ var p2 = document.createElement("div"); p2.className="p"; p2.textContent = x.proyecto; c.appendChild(p2); }
-    var bo = document.createElement("button"); bo.className = "ok"; bo.textContent = "hecho";
-    bo.addEventListener("click", function(){ marcar(x.id); });
-    li.appendChild(c); li.appendChild(bo); ul.appendChild(li);
-  });
-  if (pend.length > 7){
-    var li3 = document.createElement("li"); li3.className = "fila";
-    var c3 = document.createElement("div"); c3.className="cuerpo";
-    var t3 = document.createElement("div"); t3.className="n";
-    t3.textContent = "y " + (pend.length - 7) + " más en la cola";
-    c3.appendChild(t3); li3.appendChild(c3); ul.appendChild(li3);
-  }
-}
-
-function marcar(pid){
-  var p = est.piezas.find(function(x){ return x.id === pid; });
-  if (!p) return;
-  p.estado = "hecha";
-  p.hechoEl = new Date().toISOString().slice(0,10);
-  guardar(); pintar(); subir();
-}
-
-document.getElementById("bAgregar").addEventListener("click", function(){
-  document.getElementById("nTitulo").value = "";
-  document.getElementById("nProy").value = "";
-  document.getElementById("nNota").value = "";
-  document.getElementById("dAgregar").showModal();
-});
-document.getElementById("dAgregar").addEventListener("close", function(){
-  if (this.returnValue !== "ok") return;
-  var t = document.getElementById("nTitulo").value.trim();
-  if (!t) return;
-  var max = est.piezas.reduce(function(m,x){ return Math.max(m, x.orden||0); }, 0);
-  est.piezas.push({ id:id(), titulo:t,
-    proyecto: document.getElementById("nProy").value.trim(),
-    nota: document.getElementById("nNota").value.trim(),
-    orden: max + 10, estado:"pendiente" });
-  guardar(); pintar(); subir();
-});
-
-document.getElementById("bImportar").addEventListener("click", function(){
-  document.getElementById("iTexto").value = "";
-  document.getElementById("dImportar").showModal();
-});
-document.getElementById("dImportar").addEventListener("close", function(){
-  if (this.returnValue !== "ok") return;
-  var crudo = document.getElementById("iTexto").value.trim();
-  if (!crudo) return;
-  var datos;
-  try { datos = JSON.parse(crudo); }
-  catch(e){ alert("Ese texto no se entiende. Cópialo completo, desde el corchete inicial hasta el final."); return; }
-  if (!Array.isArray(datos)){ alert("El texto tiene que ser una lista."); return; }
-  var max = est.piezas.reduce(function(m,x){ return Math.max(m, x.orden||0); }, 0);
-  datos.forEach(function(x, i){
-    if (!x || !x.titulo) return;
-    est.piezas.push({ id:id(), titulo:String(x.titulo),
-      proyecto: String(x.proyecto || ""), nota: String(x.nota || ""),
-      orden: (typeof x.orden === "number") ? x.orden : max + 10 * (i+1),
-      estado: "pendiente" });
-  });
-  guardar(); pintar(); subir();
-});
-
-document.getElementById("bExportar").addEventListener("click", function(){
-  document.getElementById("eTexto").value = JSON.stringify(est.piezas, null, 1);
-  document.getElementById("dExportar").showModal();
-  document.getElementById("eTexto").select();
-});
-
-document.getElementById("bHechas").addEventListener("click", function(){
-  var hechas = est.piezas.filter(function(x){ return x.estado === "hecha"; })
-                         .sort(function(a,b){ return (b.hechoEl||"").localeCompare(a.hechoEl||""); });
-  if (!hechas.length){ alert("Todavía no has marcado nada."); return; }
-  alert(hechas.map(function(x){ return (x.hechoEl||"") + "  " + x.titulo; }).join("\n"));
-});
-
-
-// ───────── sincronización con tu hoja de cálculo ─────────
-var URL_NUBE = "url_nube_camino";
-var sincronizando = false;
-
-function urlNube(){ try { return localStorage.getItem(URL_NUBE) || ""; } catch(e){ return ""; } }
-
-function avisoNube(texto, mal){
-  var d = document.getElementById("nube");
-  d.textContent = texto || "";
-  d.className = "nube" + (mal ? " mal" : "");
-}
-
-function bajar(){
-  var u = urlNube();
-  if (!u) { avisoNube("solo en este aparato · toca Sincronizar"); return Promise.resolve(); }
-  avisoNube("buscando cambios…");
-  return fetch(u, {method:"GET"})
-    .then(function(r){ return r.json(); })
-    .then(function(d){
-      if (!d || !d.ok) throw new Error("respuesta rara");
-      est.piezas = d.piezas || [];
-      guardar(); pintar();
-      avisoNube("al día · " + new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}));
-    })
-    .catch(function(){ avisoNube("sin conexión con la hoja · se usa lo de este aparato", true); });
-}
-
-function subir(){
-  var u = urlNube();
-  if (!u || sincronizando) return;
-  sincronizando = true;
-  avisoNube("guardando…");
-  fetch(u, {method:"POST", body: JSON.stringify({piezas: est.piezas})})
-    .then(function(){ avisoNube("guardado · " + new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})); })
-    .catch(function(){ avisoNube("no se pudo guardar en la hoja · está en este aparato", true); })
-    .then(function(){ sincronizando = false; });
-}
-
-document.getElementById("bNube").addEventListener("click", function(){
-  document.getElementById("sUrl").value = urlNube();
-  document.getElementById("dNube").showModal();
-});
-document.getElementById("dNube").addEventListener("close", function(){
-  if (this.returnValue !== "ok") return;
-  var u = document.getElementById("sUrl").value.trim();
-  try { localStorage.setItem(URL_NUBE, u); } catch(e){}
-  if (u) { bajar().then(subir); } else { avisoNube("solo en este aparato · toca Sincronizar"); }
-});
-
-// Al abrir la app y cada vez que vuelves a ella, trae lo último.
-document.addEventListener("visibilitychange", function(){
-  if (document.visibilityState === "visible") bajar();
-});
-
-cargar(); pintar(); bajar();
-if ("serviceWorker" in navigator){
-  window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
-}
-</script>
+<script src="app.js"></script>
 </body>
 </html>
