@@ -113,6 +113,35 @@
   .nube{font-family:var(--num); font-size:11px; color:var(--tenue); margin:6px 0 0}
   .nube.mal{color:var(--ambar)}
 
+  /* ── calendario ── */
+  .mescab{display:flex; align-items:center; gap:10px; margin-bottom:12px}
+  .mescab .nom{flex:1; text-align:center; font-size:17px; font-weight:700; text-transform:capitalize}
+  .mescab button{border:1px solid var(--raya); background:var(--hoja); color:var(--tinta);
+      font-family:var(--num); font-size:15px; font-weight:700; width:40px; height:40px;
+      border-radius:6px; cursor:pointer}
+  .mescab .hoyb{width:auto; padding:0 12px; font-size:11px; color:var(--tono)}
+  .dias{display:grid; grid-template-columns:repeat(7,1fr); gap:3px; margin-bottom:6px}
+  .dias .cab{text-align:center; font-family:var(--num); font-size:9.5px; font-weight:700;
+             color:var(--tenue); text-transform:uppercase; padding:4px 0}
+  .dia{aspect-ratio:1; border:1px solid var(--raya); border-radius:5px; background:var(--hoja);
+       display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+       cursor:pointer; font-family:var(--num); font-size:13px; font-weight:600; color:var(--tinta);
+       padding:0}
+  .dia.fuera{border-color:transparent; background:transparent; color:transparent; cursor:default}
+  .dia.hoy{border-color:var(--ambar); border-width:2px; color:var(--ambar)}
+  .dia.viva{background:var(--tono); border-color:var(--tono); color:#fff}
+  .dia .pt{display:flex; gap:2px; height:5px}
+  .dia .pt i{width:5px; height:5px; border-radius:50%; background:var(--tono); display:block}
+  .dia.viva .pt i{background:#fff}
+  .dia.hecho .pt i{background:var(--listo)}
+  .diasel{font-family:var(--num); font-size:10.5px; font-weight:700; letter-spacing:.12em;
+          text-transform:uppercase; color:var(--tenue); margin:22px 0 9px;
+          display:flex; align-items:center; gap:9px}
+  .diasel .mas{margin-left:auto; border:1px solid var(--raya); background:transparent;
+               color:var(--tono); font-family:var(--num); font-size:11px; font-weight:700;
+               padding:5px 9px; border-radius:4px; cursor:pointer}
+  .tarjeta .cuando{font-family:var(--num); font-size:11px; color:var(--tono); margin-top:5px}
+
   .vacio{background:var(--hoja); border:1px dashed var(--raya); border-radius:6px;
          padding:22px 18px; text-align:center; color:var(--tenue); font-size:14px}
 
@@ -157,6 +186,7 @@
   <h3 id="nTit">Agregar</h3>
   <input id="nTitulo" placeholder="Título" required>
   <textarea id="nCuerpo" placeholder="Detalle (opcional)"></textarea>
+  <input id="nFecha" type="date">
   <div class="acc"><button type="submit" class="no" value="x">Cancelar</button>
     <button type="submit" class="ok" value="ok">Agregar</button></div>
 </form></dialog>

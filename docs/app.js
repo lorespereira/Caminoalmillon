@@ -9,6 +9,16 @@ var est = { proyectos: [], items: [] };
 var pestana = "hoy";
 
 var TIPOS = { meta: "Metas", pendiente: "Pendientes", texto: "Textos" };
+var MESES = ["enero","febrero","marzo","abril","mayo","junio","julio",
+             "agosto","septiembre","octubre","noviembre","diciembre"];
+var DIAS = ["L","M","X","J","V","S","D"];
+var mesVista = null, diaSel = null;
+
+function hoyISO(){
+  var d = new Date();
+  return d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2);
+}
+function conFecha(f){ return est.items.filter(function(i){ return i.fecha === f; }); }
 
 /* ───────── datos ───────── */
 function uid(p){ return (p||"i") + Date.now().toString(36) + Math.random().toString(36).slice(2,5); }
@@ -30,9 +40,17 @@ function deProyecto(pid, tipo){
     .sort(function(a,b){ return (a.orden||0) - (b.orden||0); });
 }
 function pendientesTodos(){
+  var hoy = hoyISO();
   return est.items
     .filter(function(i){ return i.tipo === "pendiente" && i.estado !== "hecha"; })
-    .sort(function(a,b){ return (a.orden||0) - (b.orden||0); });
+    .sort(function(a,b){
+      // Lo que tiene fecha de hoy o ya vencida manda; después, el orden normal.
+      var fa = (a.fecha && a.fecha <= hoy) ? 0 : 1;
+      var fb = (b.fecha && b.fecha <= hoy) ? 0 : 1;
+      if (fa !== fb) return fa - fb;
+      if (fa === 0 && a.fecha !== b.fecha) return a.fecha < b.fecha ? -1 : 1;
+      return (a.orden||0) - (b.orden||0);
+    });
 }
 
 /* ───────── pintar ───────── */
@@ -46,10 +64,11 @@ function el(t, clase, texto){
 function pintarPestanas(){
   var c = document.getElementById("pestanas");
   c.textContent = "";
-  var lista = [{ id: "hoy", nombre: "☀️ Hoy" }].concat(est.proyectos);
+  var lista = [{ id: "hoy", nombre: "☀️ Hoy" },
+               { id: "agenda", nombre: "📅 Agenda" }].concat(est.proyectos);
   lista.forEach(function(p){
     var b = el("button", p.id === pestana ? "viva" : null, p.nombre);
-    if (p.id !== "hoy"){
+    if (p.id !== "hoy" && p.id !== "agenda"){
       var n = est.items.filter(function(i){
         return i.proy === p.id && i.tipo === "pendiente" && i.estado !== "hecha"; }).length;
       if (n) b.appendChild(el("span", "n", n));
@@ -96,7 +115,10 @@ function tarjetaItem(it){
   s.setAttribute("data-vacio", "detalle…");
   s.addEventListener("blur", function(){ editar(it.id, "cuerpo", s.textContent); });
   cu.appendChild(s);
-  if (pestana === "hoy" && it.proy) cu.appendChild(el("div", "proy", proyNombre(it.proy)));
+  if ((pestana === "hoy" || pestana === "agenda") && it.proy)
+    cu.appendChild(el("div", "proy", proyNombre(it.proy)));
+  if (it.fecha && pestana !== "agenda")
+    cu.appendChild(el("div", "cuando", textoFecha(it.fecha)));
   var x = el("button", "x", "×");
   x.addEventListener("click", function(){ borrar(it.id); });
   d.appendChild(m); d.appendChild(cu); d.appendChild(x);
@@ -154,6 +176,80 @@ function pintarHoy(l){
   }
 }
 
+function textoFecha(f){
+  var p = f.split("-");
+  var d = new Date(+p[0], +p[1]-1, +p[2]);
+  var hoy = hoyISO();
+  if (f === hoy) return "hoy";
+  var ayer = new Date(); ayer.setDate(ayer.getDate()+1);
+  var man = ayer.getFullYear()+"-"+("0"+(ayer.getMonth()+1)).slice(-2)+"-"+("0"+ayer.getDate()).slice(-2);
+  if (f === man) return "mañana";
+  return d.getDate() + " de " + MESES[d.getMonth()];
+}
+
+function pintarAgenda(l){
+  var hoy = hoyISO();
+  if (!mesVista) mesVista = hoy.slice(0,7);
+  if (!diaSel) diaSel = hoy;
+  var anio = +mesVista.split("-")[0], mes = +mesVista.split("-")[1] - 1;
+
+  var cab = el("div", "mescab");
+  var ant = el("button", null, "‹");
+  ant.addEventListener("click", function(){ mover(-1); });
+  var nom = el("div", "nom", MESES[mes] + " " + anio);
+  var sig = el("button", null, "›");
+  sig.addEventListener("click", function(){ mover(1); });
+  var bh = el("button", "hoyb", "hoy");
+  bh.addEventListener("click", function(){ mesVista = hoy.slice(0,7); diaSel = hoy; pintar(); });
+  cab.appendChild(ant); cab.appendChild(nom); cab.appendChild(sig); cab.appendChild(bh);
+  l.appendChild(cab);
+
+  var rej = el("div", "dias");
+  DIAS.forEach(function(d){ rej.appendChild(el("div", "cab", d)); });
+
+  var primero = new Date(anio, mes, 1);
+  var desplazar = (primero.getDay() + 6) % 7;          // lunes primero
+  var ultimo = new Date(anio, mes + 1, 0).getDate();
+  for (var k = 0; k < desplazar; k++) rej.appendChild(el("button", "dia fuera", ""));
+
+  for (var d = 1; d <= ultimo; d++){
+    var iso = anio + "-" + ("0"+(mes+1)).slice(-2) + "-" + ("0"+d).slice(-2);
+    var cls = "dia";
+    if (iso === hoy) cls += " hoy";
+    if (iso === diaSel) cls += " viva";
+    var b = el("button", cls, "");
+    b.appendChild(el("span", null, String(d)));
+    var hay = conFecha(iso);
+    var pt = el("div", "pt");
+    if (hay.length){
+      var todas = hay.every(function(x){ return x.estado === "hecha"; });
+      if (todas) b.className += " hecho";
+      for (var j = 0; j < Math.min(hay.length, 3); j++) pt.appendChild(el("i"));
+    }
+    b.appendChild(pt);
+    (function(f){ b.addEventListener("click", function(){ diaSel = f; pintar(); }); })(iso);
+    rej.appendChild(b);
+  }
+  l.appendChild(rej);
+
+  var sel = el("div", "diasel", textoFecha(diaSel) === "hoy" ? "Hoy" : textoFecha(diaSel));
+  var mas = el("button", "mas", "+ agregar");
+  mas.addEventListener("click", function(){ nuevoItem("", "pendiente", diaSel); });
+  sel.appendChild(mas);
+  l.appendChild(sel);
+
+  var deEseDia = conFecha(diaSel).sort(function(a,b){ return (a.orden||0)-(b.orden||0); });
+  if (!deEseDia.length) l.appendChild(el("div", "vacio", "Nada este día."));
+  else deEseDia.forEach(function(i){ l.appendChild(tarjetaItem(i)); });
+}
+
+function mover(n){
+  var a = +mesVista.split("-")[0], m = +mesVista.split("-")[1] - 1 + n;
+  var d = new Date(a, m, 1);
+  mesVista = d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2);
+  pintar();
+}
+
 function pintar(){
   document.getElementById("fecha").textContent =
     new Date().toLocaleDateString("es-PE", { weekday:"long", day:"numeric", month:"long" });
@@ -163,6 +259,8 @@ function pintar(){
 
   if (pestana === "hoy"){
     pintarHoy(l);
+  } else if (pestana === "agenda"){
+    pintarAgenda(l);
   } else {
     ["meta", "pendiente", "texto"].forEach(function(t){
       l.appendChild(seccion(TIPOS[t], deProyecto(pestana, t), pestana, t));
@@ -189,11 +287,12 @@ function borrar(id){
   guardar(); pintar();
 }
 var pendienteNuevo = null;
-function nuevoItem(pid, tipo){
-  pendienteNuevo = { proy: pid, tipo: tipo };
+function nuevoItem(pid, tipo, fecha){
+  pendienteNuevo = { proy: pid, tipo: tipo, fecha: fecha || "" };
   document.getElementById("nTit").textContent = "Agregar en " + TIPOS[tipo];
   document.getElementById("nTitulo").value = "";
   document.getElementById("nCuerpo").value = "";
+  document.getElementById("nFecha").value = pendienteNuevo.fecha || "";
   document.getElementById("dNuevo").showModal();
 }
 document.getElementById("dNuevo").addEventListener("close", function(){
@@ -203,7 +302,7 @@ document.getElementById("dNuevo").addEventListener("close", function(){
   var max = est.items.reduce(function(m,x){ return Math.max(m, x.orden||0); }, 0);
   est.items.push({ id: uid(), proy: pendienteNuevo.proy, tipo: pendienteNuevo.tipo,
     titulo: t, cuerpo: document.getElementById("nCuerpo").value, estado: "pendiente",
-    orden: max + 10 });
+    fecha: document.getElementById("nFecha").value || "", orden: max + 10 });
   pendienteNuevo = null;
   guardar(); pintar();
 });
