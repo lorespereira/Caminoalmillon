@@ -338,6 +338,39 @@ function pintarAgenda(l){
 }
 
 var mesFin = null;
+var camposMes = [];     // redibujar el valor de cada celda sin rehacer el DOM
+var refrescosMes = [];  // recalcular cabeceras, totales y resúmenes
+
+function refrescarMes(){
+  camposMes.forEach(function(fn){ fn(); });
+  refrescosMes.forEach(function(fn){ fn(); });
+}
+
+/* Un gasto de una cuenta que es ingreso de otra —el sueldo que el
+   consultorio le paga -- se mueve en los dos lados a la vez.
+   gasto.costo ↔ ingreso.proyectado   ·   gasto.pagado ↔ ingreso.recibido */
+function espejar(fila, esGasto){
+  if (!fila.tr) return;
+  var cuentas = est.finanzas[mesFin] || [];
+  for (var i = 0; i < cuentas.length; i++){
+    var lados = [["gastos", true], ["ingresos", false]];
+    for (var j = 0; j < lados.length; j++){
+      var filas = cuentas[i][lados[j][0]] || [];
+      for (var k = 0; k < filas.length; k++){
+        var o = filas[k];
+        if (o === fila || o.tr !== fila.tr) continue;
+        var otroEsGasto = lados[j][1];
+        if (otroEsGasto === esGasto) continue;     // el par siempre es gasto↔ingreso
+        if (esGasto){ o.p = fila.c; o.r = fila.p; o.p_f = fila.c_f; o.r_f = fila.p_f; }
+        else        { o.c = fila.p; o.p = fila.r; o.c_f = fila.p_f; o.p_f = fila.r_f; }
+        if (!o.p_f) delete o.p_f;
+        if (!o.r_f) delete o.r_f;
+        if (!o.c_f) delete o.c_f;
+        return;
+      }
+    }
+  }
+}
 
 function nf(x){
   return (Math.round((+x || 0) * 100) / 100).toLocaleString("es-PE",
@@ -442,6 +475,7 @@ function campo(obj, clave, numerico, alCambiar){
     e.title = obj[claveF] ? "= " + obj[claveF] : "";
   }
   mostrar();
+  camposMes.push(mostrar);
   e.addEventListener("focus", function(){
     e.value = obj[claveF] ? obj[claveF] : (obj[clave] ? String(obj[clave]) : "");
     setTimeout(function(){ e.select(); }, 0);
@@ -476,7 +510,7 @@ function celdaNum(obj, clave, repintar){
   return td;
 }
 
-function tablaFin(cuenta, lado, repintar, registrar, refrescarTodo){
+function tablaFin(cuenta, lado, repintar, registrar){
   var esGasto = lado === "gastos";
   var filas = cuenta[lado];
   var kA = esGasto ? "c" : "p", kB = esGasto ? "p" : "r";
@@ -510,6 +544,11 @@ function tablaFin(cuenta, lado, repintar, registrar, refrescarTodo){
     var inTxt = campo(f, "t", false);
     inTxt.className = "txt";
     cajaT.appendChild(inTxt);
+    if (f.tr){
+      var lazo = el("span", "lazo", "⇄");
+      lazo.title = "Va junto con «" + (f.tr_con || "la otra cuenta") + "»";
+      cajaT.appendChild(lazo);
+    }
     var inQ = campo(f, "q", false);
     inQ.className = "q";
     inQ.placeholder = "—";
@@ -521,8 +560,8 @@ function tablaFin(cuenta, lado, repintar, registrar, refrescarTodo){
     td1.appendChild(q);
     tr.appendChild(td1);
 
-    tr.appendChild(celdaNum(f, kA, function(){ refrescarTodo(); }));
-    tr.appendChild(celdaNum(f, kB, function(){ refrescarTodo(); }));
+    tr.appendChild(celdaNum(f, kA, function(){ espejar(f, esGasto); refrescarMes(); }));
+    tr.appendChild(celdaNum(f, kB, function(){ espejar(f, esGasto); refrescarMes(); }));
 
     var td4 = el("td", "falta");
     tr.appendChild(td4);
@@ -548,6 +587,7 @@ function tablaFin(cuenta, lado, repintar, registrar, refrescarTodo){
 }
 
 function pintarFinanzas(l){
+  camposMes = []; refrescosMes = [];
   var hoy = hoyISO();
   if (!mesFin) mesFin = hoy.slice(0, 7);
   var anio = +mesFin.split("-")[0], mes = +mesFin.split("-")[1] - 1;
@@ -577,6 +617,7 @@ function pintarFinanzas(l){
     var refrescos = [];
     var registrar = function(fn){ refrescos.push(fn); };
     var refrescar = function(){ refrescos.forEach(function(fn){ fn(); }); };
+    refrescosMes.push(refrescar);
 
     var h3 = el("h3", null, c.nombre);
     var elPct = el("span", "pct");
@@ -601,8 +642,8 @@ function pintarFinanzas(l){
     });
 
     var doble = el("div", "doble");
-    doble.appendChild(tablaFin(c, "gastos", repintar, registrar, refrescar));
-    doble.appendChild(tablaFin(c, "ingresos", repintar, registrar, refrescar));
+    doble.appendChild(tablaFin(c, "gastos", repintar, registrar));
+    doble.appendChild(tablaFin(c, "ingresos", repintar, registrar));
     caja.appendChild(doble);
 
     var ini = el("div", "inicio-mes");
