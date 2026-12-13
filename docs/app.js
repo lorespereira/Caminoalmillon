@@ -344,6 +344,8 @@ function nf(x){
     { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 function cuentasDe(mes){
+  if (!est.finanzas) est.finanzas = {};
+  if (!est.fijos) est.fijos = [];
   if (!est.finanzas[mes]) est.finanzas[mes] = [];
   return est.finanzas[mes];
 }
@@ -690,7 +692,8 @@ function bajar(){
   aviso("buscando cambios…");
   return fetch(u).then(function(r){ return r.json(); }).then(function(d){
     if (!d || !d.ok) throw new Error();
-    est = { proyectos: d.proyectos || [], items: d.items || [], nombre: d.nombre || "" };
+    est = { proyectos: d.proyectos || [], items: d.items || [], nombre: d.nombre || "",
+            finanzas: est.finanzas || {}, fijos: est.fijos || [] };
     try { localStorage.setItem(CLAVE, JSON.stringify(est)); } catch(e){}
     pintar(); aviso("al día · " + hora());
   }).catch(function(){ aviso("sin conexión con la hoja · se usa lo de este aparato", true); });
@@ -728,7 +731,8 @@ document.getElementById("dNube").addEventListener("close", function(){
         aviso("sin conectar · respalda y vuelve a intentar", true);
         return;
       }
-      est = { proyectos: d.proyectos || [], items: remoto, nombre: d.nombre || est.nombre };
+      est = { proyectos: d.proyectos || [], items: remoto, nombre: d.nombre || est.nombre,
+                finanzas: est.finanzas || {}, fijos: est.fijos || [] };
       try { localStorage.setItem(CLAVE, JSON.stringify(est)); } catch(e){}
       pintar(); aviso("conectado · " + remoto.length + " elementos de la hoja");
     } else if (est.items.length){
