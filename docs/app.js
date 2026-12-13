@@ -591,8 +591,16 @@ function campo(obj, clave, numerico, alCambiar){
   mostrar();
   camposMes.push(mostrar);
   e.addEventListener("focus", function(){
-    e.value = obj[claveF] ? obj[claveF] : (obj[clave] ? String(obj[clave]) : "");
-    setTimeout(function(){ e.select(); }, 0);
+    var hayFormula = !!obj[claveF];
+    e.value = hayFormula ? obj[claveF] : (obj[clave] ? String(obj[clave]) : "");
+    setTimeout(function(){
+      /* Con una suma dentro, seleccionar todo era un desastre: la primera
+         tecla borraba los 19 montos. Con fórmula, el cursor va al final
+         para poder escribir «+50». Con un número suelto sí se selecciona,
+         que es lo cómodo para reemplazarlo. */
+      if (hayFormula) e.setSelectionRange(e.value.length, e.value.length);
+      else e.select();
+    }, 0);
   });
   e.addEventListener("blur", function(){
     var txt = String(e.value).trim();
