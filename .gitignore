@@ -4,3 +4,5 @@ importar.json
 apps-script.gs
 armar_datos.py
 .sync-url
+finanzas.json
+extraer_finanzas.py

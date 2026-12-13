@@ -213,6 +213,58 @@
                padding:5px 9px; border-radius:4px; cursor:pointer}
   .tarjeta .cuando{font-family:var(--num); font-size:11px; color:var(--tono); margin-top:5px}
 
+  /* ── finanzas: la hoja de Diego, tal cual ── */
+  .cuenta{background:var(--hoja); border:1px solid var(--raya); border-radius:6px;
+          margin-bottom:14px; overflow:hidden}
+  .cuenta > h3{margin:0; padding:11px 14px; background:var(--marino); color:#fff;
+               font-size:14px; font-weight:700; letter-spacing:.01em;
+               display:flex; align-items:center; gap:10px}
+  .cuenta > h3 .x{margin-left:auto; background:transparent; border:0; color:#8E97C0;
+                  cursor:pointer; font-family:var(--num); font-size:15px}
+  .doble{display:grid; grid-template-columns:1fr; gap:0}
+  @media(min-width:820px){ .doble{grid-template-columns:1fr 1fr} .doble > div:first-child{border-right:1px solid var(--raya)} }
+  .lado{padding:0 0 10px}
+  .lado > h4{margin:0; padding:9px 13px 7px; font-family:var(--num); font-size:9.5px;
+             font-weight:700; letter-spacing:.13em; text-transform:uppercase; color:var(--tenue)}
+  table.fin{width:100%; border-collapse:collapse; font-size:13px}
+  table.fin th{font-family:var(--num); font-size:9px; font-weight:700; letter-spacing:.08em;
+               text-transform:uppercase; color:var(--tenue); text-align:right;
+               padding:3px 8px; border-bottom:1px solid var(--raya)}
+  table.fin th:first-child{text-align:left}
+  table.fin td{padding:2px 4px; border-bottom:1px solid var(--raya-suave)}
+  table.fin td:first-child{width:46%}
+  table.fin input{width:100%; border:0; background:transparent; color:var(--tinta);
+                  font-family:var(--ui); font-size:13px; padding:6px 4px; border-radius:3px}
+  table.fin input.n{font-family:var(--num); text-align:right;
+                    font-variant-numeric:tabular-nums; font-size:12.5px}
+  table.fin input:focus{outline:2px solid var(--tono); background:var(--fondo)}
+  table.fin td.falta{font-family:var(--num); font-size:12px; text-align:right;
+                     color:var(--tenue); font-variant-numeric:tabular-nums; padding-right:8px;
+                     white-space:nowrap}
+  table.fin td.falta.ok{color:var(--listo)}
+  table.fin .quita{background:transparent; border:0; color:var(--raya); cursor:pointer;
+                   font-family:var(--num); font-size:13px; padding:2px 6px}
+  table.fin .quita:hover{color:var(--ambar)}
+  .fila-mas{width:100%; background:transparent; border:0; border-top:1px dashed var(--raya);
+            color:var(--tono); font-family:var(--num); font-size:10.5px; font-weight:700;
+            padding:9px; cursor:pointer; text-align:left}
+  .resumen-c{border-top:1px solid var(--raya); background:var(--fondo);
+             display:grid; grid-template-columns:repeat(2,1fr); gap:0}
+  @media(min-width:680px){ .resumen-c{grid-template-columns:repeat(4,1fr)} }
+  .resumen-c div{padding:9px 13px; border-right:1px solid var(--raya); border-top:1px solid var(--raya)}
+  .resumen-c .e{display:block; font-family:var(--num); font-size:9px; font-weight:700;
+                letter-spacing:.09em; text-transform:uppercase; color:var(--tenue)}
+  .resumen-c .v{display:block; font-family:var(--num); font-size:15px; font-weight:700;
+                font-variant-numeric:tabular-nums; margin-top:2px}
+  .resumen-c .v.mal{color:var(--ambar)}
+  .resumen-c .v.bien{color:var(--listo)}
+  .resumen-c .destacado{background:var(--tono-claro)}
+  .inicio-mes{display:flex; align-items:center; gap:9px; padding:9px 13px;
+              border-top:1px solid var(--raya); font-size:12.5px; color:var(--tenue)}
+  .inicio-mes input{width:110px; font-family:var(--num); text-align:right; font-size:13px;
+                    border:1px solid var(--raya); border-radius:4px; padding:5px 7px;
+                    background:var(--fondo); color:var(--tinta)}
+
   .vacio{background:var(--hoja); border:1px dashed var(--raya); border-radius:6px;
          padding:22px 18px; text-align:center; color:var(--tenue); font-size:14px}
 
@@ -296,6 +348,6 @@
     <button type="submit" class="ok" value="ok">Guardar</button></div>
 </form></dialog>
 
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

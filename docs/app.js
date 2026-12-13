@@ -5,7 +5,7 @@
 
 var CLAVE = "camino_v2";
 var CLAVE_URL = "camino_url_nube";
-var est = { proyectos: [], items: [], nombre: "" };
+var est = { proyectos: [], items: [], nombre: "", finanzas: {}, fijos: [] };
 var pestana = "inicio";
 
 var TIPOS = { meta: "Metas", pendiente: "Pendientes", texto: "Textos" };
@@ -25,7 +25,8 @@ function uid(p){ return (p||"i") + Date.now().toString(36) + Math.random().toStr
 function cargar(){
   try { var d = JSON.parse(localStorage.getItem(CLAVE) || "null");
         if (d && d.items) est = { proyectos: d.proyectos || [], items: d.items,
-                                  nombre: d.nombre || "" }; } catch(e){}
+                                  nombre: d.nombre || "", finanzas: d.finanzas || {},
+                                  fijos: d.fijos || [] }; } catch(e){}
 }
 function guardar(){
   try { localStorage.setItem(CLAVE, JSON.stringify(est)); } catch(e){}
@@ -85,6 +86,7 @@ function pintarMenu(){
 
   entrada("inicio", "🏠", "Inicio");
   entrada("agenda", "📅", "Agenda");
+  entrada("finanzas", "💰", "Finanzas");
 
   nav.appendChild(el("div", "sep", "PROYECTOS"));
   est.proyectos.forEach(function(p){
@@ -116,7 +118,7 @@ function pintarMenu(){
     nav.appendChild(a);
   });
 
-  var titulos = { inicio: "Inicio", agenda: "Agenda" };
+  var titulos = { inicio: "Inicio", agenda: "Agenda", finanzas: "Finanzas" };
   document.getElementById("btitulo").textContent =
     titulos[pestana] || proyNombre(pestana) || "Camino al millón";
 }
@@ -335,6 +337,204 @@ function pintarAgenda(l){
   else lista.forEach(function(it){ l.appendChild(tarjetaItem(it)); });
 }
 
+var mesFin = null;
+
+function nf(x){
+  return (Math.round((+x || 0) * 100) / 100).toLocaleString("es-PE",
+    { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+function cuentasDe(mes){
+  if (!est.finanzas[mes]) est.finanzas[mes] = [];
+  return est.finanzas[mes];
+}
+function sumar(filas, campo){
+  return filas.reduce(function(t, f){ return t + (+f[campo] || 0); }, 0);
+}
+
+/* Las mismas cuentas que hace su hoja desde hace años:
+   dinero actual   = inicio + cobrado − pagado
+   proyectado fin  = inicio + proyectado de ingresos − proyectado de gastos  */
+function cuadre(c){
+  var inicio = +c.inicio || 0;
+  var gProy = sumar(c.gastos, "c"),  gReal = sumar(c.gastos, "p");
+  var iProy = sumar(c.ingresos, "p"), iReal = sumar(c.ingresos, "r");
+  return { inicio: inicio, gProy: gProy, gReal: gReal, iProy: iProy, iReal: iReal,
+           actual: inicio + iReal - gReal, fin: inicio + iProy - gProy };
+}
+
+function campo(obj, clave, numerico, alCambiar){
+  var e = el("input", numerico ? "n" : null);
+  e.value = numerico ? (obj[clave] ? obj[clave] : "") : (obj[clave] || "");
+  if (numerico){ e.inputMode = "decimal"; e.placeholder = "0"; }
+  e.addEventListener("change", function(){
+    obj[clave] = numerico ? (parseFloat(e.value.replace(",", ".")) || 0) : e.value;
+    guardar(); if (alCambiar) alCambiar();
+  });
+  return e;
+}
+
+function tablaFin(cuenta, lado, repintar){
+  var esGasto = lado === "gastos";
+  var filas = cuenta[lado];
+  var cont = el("div", "lado");
+  cont.appendChild(el("h4", null, esGasto ? "Gastos" : "Ingresos"));
+
+  var tb = el("table", "fin");
+  var thead = el("thead"), trh = el("tr");
+  [esGasto ? "Tipo de gasto" : "Tipo de ingreso",
+   esGasto ? "Costo" : "Proyectado",
+   esGasto ? "Pagado" : "Recibido",
+   esGasto ? "Falta" : "Falta", ""].forEach(function(x){ trh.appendChild(el("th", null, x)); });
+  thead.appendChild(trh); tb.appendChild(thead);
+
+  var tbody = el("tbody");
+  filas.forEach(function(f, n){
+    var tr = el("tr");
+    var td1 = el("td"); td1.appendChild(campo(f, "t", false)); tr.appendChild(td1);
+    var kA = esGasto ? "c" : "p", kB = esGasto ? "p" : "r";
+    var td2 = el("td"); var i2 = campo(f, kA, true, repintar); td2.appendChild(i2); tr.appendChild(td2);
+    var td3 = el("td"); var i3 = campo(f, kB, true, repintar); td3.appendChild(i3); tr.appendChild(td3);
+    var falta = (+f[kA] || 0) - (+f[kB] || 0);
+    var td4 = el("td", "falta" + (Math.abs(falta) < 0.005 ? " ok" : ""),
+                 Math.abs(falta) < 0.005 ? "✓" : nf(falta));
+    tr.appendChild(td4);
+    var td5 = el("td");
+    var q = el("button", "quita", "×");
+    q.addEventListener("click", function(){
+      filas.splice(n, 1); guardar(); repintar();
+    });
+    td5.appendChild(q); tr.appendChild(td5);
+    tbody.appendChild(tr);
+  });
+  tb.appendChild(tbody);
+  cont.appendChild(tb);
+
+  var mas = el("button", "fila-mas", esGasto ? "+ gasto" : "+ ingreso");
+  mas.addEventListener("click", function(){
+    filas.push(esGasto ? { t: "", c: 0, p: 0 } : { t: "", p: 0, r: 0 });
+    guardar(); repintar();
+  });
+  cont.appendChild(mas);
+  return cont;
+}
+
+function pintarFinanzas(l){
+  var hoy = hoyISO();
+  if (!mesFin) mesFin = hoy.slice(0, 7);
+  var anio = +mesFin.split("-")[0], mes = +mesFin.split("-")[1] - 1;
+  var repintar = function(){ pintar(); };
+
+  var cab = el("div", "mescab");
+  var ant = el("button", null, "‹");
+  ant.addEventListener("click", function(){ moverFin(-1); });
+  var sig = el("button", null, "›");
+  sig.addEventListener("click", function(){ moverFin(1); });
+  var bh = el("button", "hoyb", "hoy");
+  bh.addEventListener("click", function(){ mesFin = hoy.slice(0,7); pintar(); });
+  cab.appendChild(ant);
+  cab.appendChild(el("div", "nom", MESES[mes] + " " + anio));
+  cab.appendChild(sig); cab.appendChild(bh);
+  l.appendChild(cab);
+
+  var cuentas = cuentasDe(mesFin);
+  if (!cuentas.length){
+    var v = el("div", "vacio",
+      "Este mes está vacío. Agrega una cuenta para proyectar lo que esperas que entre y salga.");
+    l.appendChild(v);
+  }
+
+  cuentas.forEach(function(c, idx){
+    var caja = el("div", "cuenta");
+    var h3 = el("h3", null, c.nombre);
+    var x = el("button", "x", "×");
+    x.addEventListener("click", function(){
+      if (!confirm("¿Quitar la cuenta «" + c.nombre + "» de " + MESES[mes] + "?")) return;
+      cuentas.splice(idx, 1); guardar(); repintar();
+    });
+    h3.appendChild(x);
+    caja.appendChild(h3);
+
+    var doble = el("div", "doble");
+    doble.appendChild(tablaFin(c, "gastos", repintar));
+    doble.appendChild(tablaFin(c, "ingresos", repintar));
+    caja.appendChild(doble);
+
+    var ini = el("div", "inicio-mes");
+    ini.appendChild(el("span", null, "Inicio del mes"));
+    ini.appendChild(campo(c, "inicio", true, repintar));
+    caja.appendChild(ini);
+
+    var q = cuadre(c);
+    var res = el("div", "resumen-c");
+    [["Total ingresos", nf(q.iReal), ""],
+     ["Total gastos", nf(q.gReal), ""],
+     ["Dinero actual", nf(q.actual), q.actual < 0 ? "mal" : "bien"],
+     ["Proyectado fin de mes", nf(q.fin), q.fin < 0 ? "mal" : "bien"]].forEach(function(p, n){
+      var d = el("div", n === 3 ? "destacado" : null);
+      d.appendChild(el("span", "e", p[0]));
+      d.appendChild(el("span", "v" + (p[2] ? " " + p[2] : ""), "S/ " + p[1]));
+      res.appendChild(d);
+    });
+    caja.appendChild(res);
+    l.appendChild(caja);
+  });
+
+  var nueva = el("button", "fila-mas", "+ cuenta nueva en " + MESES[mes]);
+  nueva.addEventListener("click", function(){
+    var n = prompt("¿Cómo se llama la cuenta?", "");
+    if (!n) return;
+    cuentas.push({ nombre: n, inicio: 0, gastos: [], ingresos: [] });
+    guardar(); repintar();
+  });
+  l.appendChild(nueva);
+
+  if (est.fijos && est.fijos.length){
+    l.appendChild(el("h2", null, "Gastos fijos"));
+    var caja2 = el("div", "cuenta");
+    var tb = el("table", "fin");
+    var trh = el("tr");
+    ["Concepto", "Monto", "Cuota", "Falta", ""].forEach(function(x){ trh.appendChild(el("th", null, x)); });
+    var th = el("thead"); th.appendChild(trh); tb.appendChild(th);
+    var tbody = el("tbody");
+    est.fijos.forEach(function(f, n){
+      var tr = el("tr");
+      var t1 = el("td"); t1.appendChild(campo(f, "concepto", false)); tr.appendChild(t1);
+      var t2 = el("td"); t2.appendChild(campo(f, "monto", true, repintar)); tr.appendChild(t2);
+      var t3 = el("td"); t3.appendChild(campo(f, "cuota", false)); tr.appendChild(t3);
+      var t4 = el("td"); t4.appendChild(campo(f, "falta", true, repintar)); tr.appendChild(t4);
+      var t5 = el("td");
+      var q2 = el("button", "quita", "×");
+      q2.addEventListener("click", function(){ est.fijos.splice(n, 1); guardar(); repintar(); });
+      t5.appendChild(q2); tr.appendChild(t5);
+      tbody.appendChild(tr);
+    });
+    tb.appendChild(tbody);
+    caja2.appendChild(tb);
+    var mas2 = el("button", "fila-mas", "+ gasto fijo");
+    mas2.addEventListener("click", function(){
+      est.fijos.push({ concepto: "", monto: 0, cuota: "", notas: "", falta: 0 });
+      guardar(); repintar();
+    });
+    caja2.appendChild(mas2);
+    l.appendChild(caja2);
+  }
+}
+
+function moverFin(n){
+  var a = +mesFin.split("-")[0], m = +mesFin.split("-")[1] - 1 + n;
+  var d = new Date(a, m, 1);
+  var nuevo = d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2);
+  // Un mes futuro vacío arranca con el proyectado del anterior como inicio.
+  if (!est.finanzas[nuevo] && est.finanzas[mesFin]){
+    est.finanzas[nuevo] = est.finanzas[mesFin].map(function(c){
+      return { nombre: c.nombre, inicio: Math.round(cuadre(c).fin * 100) / 100,
+               gastos: [], ingresos: [] };
+    });
+  }
+  mesFin = nuevo;
+  pintar();
+}
+
 function mover(n){
   var a = +mesVista.split("-")[0], m = +mesVista.split("-")[1] - 1 + n;
   var d = new Date(a, m, 1);
@@ -351,6 +551,8 @@ function pintar(){
     pintarInicio(l);
   } else if (pestana === "agenda"){
     pintarAgenda(l);
+  } else if (pestana === "finanzas"){
+    pintarFinanzas(l);
   } else {
     ["meta", "pendiente", "texto"].forEach(function(t){
       l.appendChild(seccion(TIPOS[t], deProyecto(pestana, t), pestana, t));
@@ -456,7 +658,8 @@ document.getElementById("dTexto").addEventListener("close", function(){
   if (modo === "ok"){
     if (est.items.length && !confirm("Esto borra tus " + est.items.length +
         " elementos y deja solo lo pegado. ¿Seguro?")) return;
-    est = { proyectos: d.proyectos || [], items: d.items, nombre: d.nombre || "" };
+    est = { proyectos: d.proyectos || [], items: d.items, nombre: d.nombre || "",
+            finanzas: d.finanzas || est.finanzas, fijos: d.fijos || est.fijos };
   } else {
     // Sumar: proyectos que no existan, e ids nuevos para no pisar nada.
     var hay = {}; est.proyectos.forEach(function(p){ hay[p.id] = true; });
