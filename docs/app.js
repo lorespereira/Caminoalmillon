@@ -5,8 +5,8 @@
 
 var CLAVE = "camino_v2";
 var CLAVE_URL = "camino_url_nube";
-var est = { proyectos: [], items: [] };
-var pestana = "hoy";
+var est = { proyectos: [], items: [], nombre: "" };
+var pestana = "inicio";
 
 var TIPOS = { meta: "Metas", pendiente: "Pendientes", texto: "Textos" };
 var MESES = ["enero","febrero","marzo","abril","mayo","junio","julio",
@@ -24,7 +24,8 @@ function conFecha(f){ return est.items.filter(function(i){ return i.fecha === f;
 function uid(p){ return (p||"i") + Date.now().toString(36) + Math.random().toString(36).slice(2,5); }
 function cargar(){
   try { var d = JSON.parse(localStorage.getItem(CLAVE) || "null");
-        if (d && d.items) est = { proyectos: d.proyectos || [], items: d.items }; } catch(e){}
+        if (d && d.items) est = { proyectos: d.proyectos || [], items: d.items,
+                                  nombre: d.nombre || "" }; } catch(e){}
 }
 function guardar(){
   try { localStorage.setItem(CLAVE, JSON.stringify(est)); } catch(e){}
@@ -61,27 +62,63 @@ function el(t, clase, texto){
   return e;
 }
 
-function pintarPestanas(){
-  var c = document.getElementById("pestanas");
-  c.textContent = "";
-  var lista = [{ id: "hoy", nombre: "☀️ Hoy" },
-               { id: "agenda", nombre: "📅 Agenda" }].concat(est.proyectos);
-  lista.forEach(function(p){
-    var b = el("button", p.id === pestana ? "viva" : null, p.nombre);
-    if (p.id !== "hoy" && p.id !== "agenda"){
-      var n = est.items.filter(function(i){
-        return i.proy === p.id && i.tipo === "pendiente" && i.estado !== "hecha"; }).length;
-      if (n) b.appendChild(el("span", "n", n));
-    }
-    b.addEventListener("click", function(){ pestana = p.id; pintar(); window.scrollTo(0,0); });
-    c.appendChild(b);
+function abrirMenu(abierto){
+  document.getElementById("menu").classList.toggle("abierto", abierto);
+  document.getElementById("velo").classList.toggle("abierto", abierto);
+}
+
+function pintarMenu(){
+  var nav = document.getElementById("nav");
+  nav.textContent = "";
+
+  function entrada(id, icono, nombre, cuenta, tenue){
+    var a = el("a", (id === pestana ? "viva" : "") + (tenue ? " tenue" : ""));
+    a.appendChild(el("span", "ico", icono));
+    a.appendChild(el("span", null, nombre));
+    if (cuenta) a.appendChild(el("span", "cuenta", String(cuenta)));
+    a.addEventListener("click", function(){
+      pestana = id; abrirMenu(false); pintar(); window.scrollTo(0, 0);
+    });
+    nav.appendChild(a);
+    return a;
+  }
+
+  entrada("inicio", "🏠", "Inicio");
+  entrada("agenda", "📅", "Agenda");
+
+  nav.appendChild(el("div", "sep", "PROYECTOS"));
+  est.proyectos.forEach(function(p){
+    var n = est.items.filter(function(i){
+      return i.proy === p.id && i.tipo === "pendiente" && i.estado !== "hecha"; }).length;
+    var partes = p.nombre.split(" ");
+    var ico = partes.length > 1 ? partes[0] : "•";
+    var txt = partes.length > 1 ? partes.slice(1).join(" ") : p.nombre;
+    entrada(p.id, ico, txt, n);
   });
-  var mas = el("button", null, "+");
-  mas.addEventListener("click", function(){
+
+  var nuevo = el("a", "tenue");
+  nuevo.appendChild(el("span", "ico", "＋"));
+  nuevo.appendChild(el("span", null, "Proyecto nuevo"));
+  nuevo.addEventListener("click", function(){
     document.getElementById("pNombre").value = "";
+    abrirMenu(false);
     document.getElementById("dProy").showModal();
   });
-  c.appendChild(mas);
+  nav.appendChild(nuevo);
+
+  nav.appendChild(el("div", "sep", "DATOS"));
+  [["⬇", "Importar", abrirImportar], ["💾", "Respaldar", abrirRespaldo],
+   ["🔄", "Sincronizar", abrirNube]].forEach(function(x){
+    var a = el("a", "tenue");
+    a.appendChild(el("span", "ico", x[0]));
+    a.appendChild(el("span", null, x[1]));
+    a.addEventListener("click", function(){ abrirMenu(false); x[2](); });
+    nav.appendChild(a);
+  });
+
+  var titulos = { inicio: "Inicio", agenda: "Agenda" };
+  document.getElementById("btitulo").textContent =
+    titulos[pestana] || proyNombre(pestana) || "Camino al millón";
 }
 
 function tarjetaItem(it){
@@ -140,6 +177,35 @@ function seccion(titulo, items, pid, tipo){
     items.forEach(function(i){ frag.appendChild(tarjetaItem(i)); });
   }
   return frag;
+}
+
+function pintarInicio(l){
+  var hoy = hoyISO();
+  var sal = el("div", "saludo");
+  sal.appendChild(el("div", "fechahoy",
+    new Date().toLocaleDateString("es-PE", { weekday:"long", day:"numeric", month:"long" })));
+  sal.appendChild(el("h1", null, est.nombre ? "Hola " + est.nombre : "Hola"));
+  var pend = pendientesTodos();
+  var deHoy = pend.filter(function(i){ return i.fecha && i.fecha <= hoy; });
+  sal.appendChild(el("p", "frase",
+    !pend.length ? "No te queda nada pendiente."
+    : deHoy.length ? "Estos son tus quehaceres del día."
+    : "Hoy no hay nada con fecha. Esto es lo que sigue."));
+  l.appendChild(sal);
+
+  var total = est.items.filter(function(i){ return i.tipo === "pendiente"; }).length;
+  var hechas = total - pend.length;
+  var r = el("div", "resumen");
+  [[String(deHoy.length), "para hoy"], [String(pend.length), "pendientes"],
+   [String(hechas) + "/" + total, "hechas"]].forEach(function(x){
+    var d = el("div");
+    d.appendChild(el("span", "n", x[0]));
+    d.appendChild(el("span", "e", x[1]));
+    r.appendChild(d);
+  });
+  l.appendChild(r);
+
+  pintarHoy(l);
 }
 
 function pintarHoy(l){
@@ -251,14 +317,12 @@ function mover(n){
 }
 
 function pintar(){
-  document.getElementById("fecha").textContent =
-    new Date().toLocaleDateString("es-PE", { weekday:"long", day:"numeric", month:"long" });
-  pintarPestanas();
+  pintarMenu();
   var l = document.getElementById("lienzo");
   l.textContent = "";
 
-  if (pestana === "hoy"){
-    pintarHoy(l);
+  if (pestana === "inicio"){
+    pintarInicio(l);
   } else if (pestana === "agenda"){
     pintarAgenda(l);
   } else {
@@ -266,7 +330,6 @@ function pintar(){
       l.appendChild(seccion(TIPOS[t], deProyecto(pestana, t), pestana, t));
     });
   }
-  l.appendChild(pieBotones());
 }
 
 /* ───────── acciones ───────── */
@@ -332,16 +395,6 @@ function copiar(texto, boton){
 }
 
 /* ───────── pie ───────── */
-function pieBotones(){
-  var p = el("div", "pie");
-  [["Importar", abrirImportar], ["Respaldar", abrirRespaldo],
-   ["Sincronizar", abrirNube]].forEach(function(par){
-    var b = el("button", null, par[0]);
-    b.addEventListener("click", par[1]);
-    p.appendChild(b);
-  });
-  return p;
-}
 function abrirImportar(){
   document.getElementById("tTit").textContent = "Importar";
   document.getElementById("tAyuda").textContent =
@@ -377,7 +430,7 @@ document.getElementById("dTexto").addEventListener("close", function(){
   if (modo === "ok"){
     if (est.items.length && !confirm("Esto borra tus " + est.items.length +
         " elementos y deja solo lo pegado. ¿Seguro?")) return;
-    est = { proyectos: d.proyectos || [], items: d.items };
+    est = { proyectos: d.proyectos || [], items: d.items, nombre: d.nombre || "" };
   } else {
     // Sumar: proyectos que no existan, e ids nuevos para no pisar nada.
     var hay = {}; est.proyectos.forEach(function(p){ hay[p.id] = true; });
@@ -391,7 +444,7 @@ document.getElementById("dTexto").addEventListener("close", function(){
         orden: (typeof x.orden === "number") ? x.orden : max + 10 * (++nuevos) });
     });
   }
-  pestana = "hoy";
+  pestana = "inicio";
   guardar(); pintar();
 });
 
@@ -408,7 +461,7 @@ function bajar(){
   aviso("buscando cambios…");
   return fetch(u).then(function(r){ return r.json(); }).then(function(d){
     if (!d || !d.ok) throw new Error();
-    est = { proyectos: d.proyectos || [], items: d.items || [] };
+    est = { proyectos: d.proyectos || [], items: d.items || [], nombre: d.nombre || "" };
     try { localStorage.setItem(CLAVE, JSON.stringify(est)); } catch(e){}
     pintar(); aviso("al día · " + hora());
   }).catch(function(){ aviso("sin conexión con la hoja · se usa lo de este aparato", true); });
@@ -446,7 +499,7 @@ document.getElementById("dNube").addEventListener("close", function(){
         aviso("sin conectar · respalda y vuelve a intentar", true);
         return;
       }
-      est = { proyectos: d.proyectos || [], items: remoto };
+      est = { proyectos: d.proyectos || [], items: remoto, nombre: d.nombre || est.nombre };
       try { localStorage.setItem(CLAVE, JSON.stringify(est)); } catch(e){}
       pintar(); aviso("conectado · " + remoto.length + " elementos de la hoja");
     } else if (est.items.length){
@@ -464,6 +517,9 @@ document.addEventListener("visibilitychange", function(){
 });
 
 /* ───────── arranque ───────── */
+document.getElementById("bMenu").addEventListener("click", function(){ abrirMenu(true); });
+document.getElementById("velo").addEventListener("click", function(){ abrirMenu(false); });
+
 cargar(); pintar();
 if (urlNube()) bajar(); else aviso("solo en este aparato");
 if ("serviceWorker" in navigator){

@@ -15,7 +15,7 @@
   :root{
     --fondo:#F6F5F2; --hoja:#FFFFFF; --tinta:#1B1D22; --tenue:#6A6E78;
     --raya:#E2E1DC; --raya-suave:#EFEEEA;
-    --tono:#39418C; --tono-claro:#E8E9F4;
+    --tono:#39418C; --tono-claro:#E8E9F4; --marino:#1B2A5B;
     --ambar:#B5721F; --ambar-claro:#FBF0DC;
     --listo:#2F6B45; --listo-claro:#E9F2EC;
     --ui:"Outfit",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
@@ -25,7 +25,7 @@
     :root{
       --fondo:#131419; --hoja:#1C1E25; --tinta:#ECEDF2; --tenue:#9498A4;
       --raya:#2B2E37; --raya-suave:#23252C;
-      --tono:#93A0E8; --tono-claro:#1E2238;
+      --tono:#4E5CB8; --tono-claro:#1E2238; --marino:#141B36;
       --ambar:#E0A95C; --ambar-claro:#2A2114;
       --listo:#7FC396; --listo-claro:#17251B;
     }
@@ -35,6 +35,66 @@
   body{background:var(--fondo); color:var(--tinta); font-family:var(--ui);
        font-size:16px; line-height:1.5; -webkit-text-size-adjust:100%;
        padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
+
+  /* ── barra superior (solo en pantalla angosta) ── */
+  .barra{position:sticky; top:0; z-index:30; display:flex; align-items:center; gap:12px;
+         background:var(--marino); color:#fff; padding:env(safe-area-inset-top) 14px 0;
+         height:calc(54px + env(safe-area-inset-top))}
+  .hamb{background:transparent; border:0; color:#fff; font-size:22px; line-height:1;
+        padding:6px 4px; cursor:pointer}
+  .btitulo{font-size:16px; font-weight:600}
+
+  /* ── menú lateral ── */
+  .menu{position:fixed; top:0; left:0; bottom:0; width:238px; z-index:40;
+        background:var(--marino); color:#C9CEE6; overflow-y:auto;
+        padding:env(safe-area-inset-top) 0 24px;
+        transform:translateX(-100%); transition:transform .22s ease}
+  .menu.abierto{transform:none}
+  .velo{position:fixed; inset:0; z-index:35; background:rgba(0,0,0,.5);
+        opacity:0; pointer-events:none; transition:opacity .22s}
+  .velo.abierto{opacity:1; pointer-events:auto}
+
+  .menu .marca{display:flex; align-items:center; gap:11px; padding:18px 16px 16px}
+  .menu .marca .moneda{flex:none; width:38px; height:38px; border-radius:50%;
+      background:#F2C57C; color:var(--marino); display:flex; align-items:center;
+      justify-content:center; font-family:Georgia,serif; font-weight:700; font-size:17px}
+  .menu .marca b{display:block; color:#fff; font-size:16px; font-weight:700; line-height:1.1}
+  .menu .marca span{display:block; font-size:12px; color:#8E97C0}
+
+  .menu nav{display:flex; flex-direction:column; padding:0 10px; gap:2px}
+  .menu .sep{font-family:var(--num); font-size:9.5px; font-weight:700; letter-spacing:.16em;
+             color:#6B74A0; padding:16px 8px 6px}
+  .menu a{display:flex; align-items:center; gap:11px; padding:10px 10px; border-radius:7px;
+          color:#C9CEE6; text-decoration:none; font-size:14.5px; font-weight:500; cursor:pointer}
+  .menu a:hover{background:rgba(255,255,255,.07); color:#fff}
+  .menu a.viva{background:var(--tono); color:#fff; font-weight:600}
+  .menu a .ico{flex:none; width:20px; text-align:center}
+  .menu a .cuenta{margin-left:auto; font-family:var(--num); font-size:11px; font-weight:700;
+                  opacity:.7}
+  .menu a.tenue{color:#8E97C0; font-size:13.5px}
+
+  .principal{min-height:100vh}
+
+  @media(min-width:900px){
+    .barra{display:none}
+    .menu{transform:none}
+    .velo{display:none}
+    .principal{margin-left:238px}
+  }
+
+  /* ── saludo ── */
+  .saludo h1{font-size:clamp(25px,6vw,32px); font-weight:700; letter-spacing:-.025em; margin:0}
+  /* Ojo: NO llamar a esto .dia — esa clase ya es la celda del calendario, que
+     lleva aspect-ratio:1 y estiraba este texto a 648px de alto. */
+  .saludo .fechahoy{font-family:var(--num); font-size:11px; font-weight:700; letter-spacing:.13em;
+               text-transform:uppercase; color:var(--tono); margin-bottom:5px}
+  .saludo .frase{color:var(--tenue); font-size:15px; margin:7px 0 0}
+
+  .resumen{display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin:22px 0 4px}
+  .resumen div{background:var(--hoja); border:1px solid var(--raya); border-radius:6px;
+               padding:12px 10px; text-align:center}
+  .resumen .n{font-family:var(--num); font-size:21px; font-weight:700; display:block}
+  .resumen .e{font-size:11px; color:var(--tenue)}
 
   /* ── cabecera y pestañas ── */
   .tope{position:sticky; top:0; z-index:5; background:var(--fondo);
@@ -172,15 +232,24 @@
 </head>
 <body>
 
-<div class="tope">
-  <div class="dentro">
-    <div class="fecha" id="fecha"></div>
-    <h1>Camino al millón</h1>
-  </div>
-  <div class="pestanas" id="pestanas"></div>
+<div class="barra">
+  <button id="bMenu" class="hamb" aria-label="Abrir menú">☰</button>
+  <span class="btitulo" id="btitulo">Inicio</span>
 </div>
 
-<div class="hoja-c" id="lienzo"></div>
+<div class="velo" id="velo"></div>
+
+<aside class="menu" id="menu">
+  <div class="marca">
+    <span class="moneda">S/</span>
+    <div><b>Camino</b><span>al millón</span></div>
+  </div>
+  <nav id="nav"></nav>
+</aside>
+
+<main class="principal">
+  <div class="hoja-c" id="lienzo"></div>
+</main>
 
 <dialog id="dNuevo"><form method="dialog" class="dlg">
   <h3 id="nTit">Agregar</h3>
