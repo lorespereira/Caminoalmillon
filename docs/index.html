@@ -257,6 +257,12 @@
                     font-variant-numeric:tabular-nums; font-size:12.5px; min-width:0}
   table.fin input:focus{outline:2px solid var(--tono); outline-offset:-2px;
                         background:var(--hoja); border-radius:2px}
+  /* Marca de esquina en las celdas que llevan una operación guardada,
+     como el triangulito de las notas en una hoja de cálculo. */
+  table.fin input.conformula{background-image:
+      linear-gradient(225deg, var(--tono) 0 5px, transparent 5px);
+      background-repeat:no-repeat; background-position:top right}
+  table.fin input.mala{outline:2px solid var(--ambar); outline-offset:-2px}
   table.fin td.falta{font-family:var(--num); font-size:11px; text-align:right;
                      padding:8px 7px; color:var(--ambar); font-weight:700;
                      font-variant-numeric:tabular-nums; white-space:nowrap;
@@ -380,6 +386,6 @@
     <button type="submit" class="ok" value="ok">Guardar</button></div>
 </form></dialog>
 
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

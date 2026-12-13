@@ -364,6 +364,64 @@ function cuadre(c){
            actual: inicio + iReal - gReal, fin: inicio + iProy - gProy };
 }
 
+/* Una celda puede llevar una operación, como en su hoja:
+   15+20+8, 250*3.5, (300*7)-500-150. Se guarda la fórmula además del
+   resultado, para poder volver y sumarle un gasto más.
+   Nada de eval(): un intérprete chico de + − × ÷ y paréntesis. */
+function calcular(txt){
+  var s = String(txt == null ? "" : txt).trim().replace(/^=/, "")
+            .replace(/,/g, "").replace(/[×x]/gi, "*").replace(/÷/g, "/");
+  if (!s) return 0;
+  var i = 0;
+  function espacios(){ while (s[i] === " ") i++; }
+  function numero(){
+    espacios();
+    var ini = i;
+    while (i < s.length && /[0-9.]/.test(s[i])) i++;
+    if (i === ini) throw new Error("falta un número");
+    var n = parseFloat(s.slice(ini, i));
+    if (isNaN(n)) throw new Error("número raro");
+    return n;
+  }
+  function factor(){
+    espacios();
+    if (s[i] === "-"){ i++; return -factor(); }
+    if (s[i] === "+"){ i++; return factor(); }
+    if (s[i] === "("){
+      i++;
+      var v = suma();
+      espacios();
+      if (s[i] !== ")") throw new Error("falta cerrar paréntesis");
+      i++;
+      return v;
+    }
+    return numero();
+  }
+  function producto(){
+    var v = factor();
+    for (;;){
+      espacios();
+      if (s[i] === "*"){ i++; v *= factor(); }
+      else if (s[i] === "/"){ i++; var d = factor(); v = d ? v / d : 0; }
+      else return v;
+    }
+  }
+  function suma(){
+    var v = producto();
+    for (;;){
+      espacios();
+      if (s[i] === "+"){ i++; v += producto(); }
+      else if (s[i] === "-"){ i++; v -= producto(); }
+      else return v;
+    }
+  }
+  var r = suma();
+  espacios();
+  if (i < s.length) throw new Error("sobra «" + s.slice(i) + "»");
+  if (!isFinite(r)) throw new Error("resultado imposible");
+  return Math.round(r * 100) / 100;
+}
+
 function campo(obj, clave, numerico, alCambiar){
   var e = el("input", numerico ? "n" : null);
   if (!numerico){
@@ -373,20 +431,37 @@ function campo(obj, clave, numerico, alCambiar){
     });
     return e;
   }
-  /* Con separador de miles al verlo, y el número pelado al editarlo: nadie
-     quiere pelearse con las comas mientras escribe. */
-  e.inputMode = "decimal";
+  /* Separador de miles al verlo; al editarlo sale la operación si la hay,
+     o el número pelado si no. */
+  var claveF = clave + "_f";
+  e.inputMode = "text";
   e.placeholder = "0";
-  e.value = obj[clave] ? nf(obj[clave]) : "";
+  function mostrar(){
+    e.value = obj[clave] ? nf(obj[clave]) : "";
+    e.classList.toggle("conformula", !!obj[claveF]);
+    e.title = obj[claveF] ? "= " + obj[claveF] : "";
+  }
+  mostrar();
   e.addEventListener("focus", function(){
-    e.value = obj[clave] ? String(obj[clave]) : "";
+    e.value = obj[claveF] ? obj[claveF] : (obj[clave] ? String(obj[clave]) : "");
     setTimeout(function(){ e.select(); }, 0);
   });
   e.addEventListener("blur", function(){
-    var v = parseFloat(String(e.value).replace(/[^0-9.\-]/g, "")) || 0;
-    var cambio = Math.abs(v - (+obj[clave] || 0)) > 0.0001;
+    var txt = String(e.value).trim();
+    var v;
+    try { v = calcular(txt); }
+    catch (err){
+      e.classList.add("mala");
+      e.title = "No entiendo «" + txt + "»: " + err.message;
+      setTimeout(function(){ e.classList.remove("mala"); mostrar(); }, 1800);
+      return;
+    }
+    var limpio = txt.replace(/^=/, "").replace(/,/g, "").trim();
+    var esOperacion = /[+\-*/()]/.test(limpio.replace(/^-/, ""));
+    var cambio = Math.abs(v - (+obj[clave] || 0)) > 0.0001 || (obj[claveF] || "") !== (esOperacion ? limpio : "");
     obj[clave] = v;
-    e.value = v ? nf(v) : "";
+    if (esOperacion) obj[claveF] = limpio; else delete obj[claveF];
+    mostrar();
     if (cambio){ guardar(); if (alCambiar) alCambiar(); }
   });
   return e;
