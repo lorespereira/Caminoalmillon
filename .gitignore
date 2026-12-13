@@ -6,3 +6,4 @@ armar_datos.py
 .sync-url
 finanzas.json
 extraer_finanzas.py
+importar-completo.json

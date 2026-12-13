@@ -375,37 +375,57 @@ function campo(obj, clave, numerico, alCambiar){
   return e;
 }
 
+function celdaNum(obj, clave, repintar){
+  var td = el("td");
+  var caja = el("div", "celdaN");
+  caja.appendChild(el("span", "sol", "S/"));
+  caja.appendChild(campo(obj, clave, true, repintar));
+  td.appendChild(caja);
+  return td;
+}
+
 function tablaFin(cuenta, lado, repintar){
   var esGasto = lado === "gastos";
   var filas = cuenta[lado];
+  var kA = esGasto ? "c" : "p", kB = esGasto ? "p" : "r";
+
   var cont = el("div", "lado");
-  cont.appendChild(el("h4", null, esGasto ? "Gastos" : "Ingresos"));
+  var h4 = el("h4", null, esGasto ? "Gastos" : "Ingresos");
+  var tot = sumar(filas, kB), totP = sumar(filas, kA);
+  h4.appendChild(el("span", "tot", "S/ " + nf(tot) + " de " + nf(totP)));
+  cont.appendChild(h4);
 
   var tb = el("table", "fin");
+  ["c1","c2","c3","c4"].forEach(function(c){
+    var col = el("col", c); tb.appendChild(col);
+  });
   var thead = el("thead"), trh = el("tr");
   [esGasto ? "Tipo de gasto" : "Tipo de ingreso",
    esGasto ? "Costo" : "Proyectado",
    esGasto ? "Pagado" : "Recibido",
-   esGasto ? "Falta" : "Falta", ""].forEach(function(x){ trh.appendChild(el("th", null, x)); });
+   "Falta"].forEach(function(x){ trh.appendChild(el("th", null, x)); });
   thead.appendChild(trh); tb.appendChild(thead);
 
   var tbody = el("tbody");
   filas.forEach(function(f, n){
-    var tr = el("tr");
-    var td1 = el("td"); td1.appendChild(campo(f, "t", false)); tr.appendChild(td1);
-    var kA = esGasto ? "c" : "p", kB = esGasto ? "p" : "r";
-    var td2 = el("td"); var i2 = campo(f, kA, true, repintar); td2.appendChild(i2); tr.appendChild(td2);
-    var td3 = el("td"); var i3 = campo(f, kB, true, repintar); td3.appendChild(i3); tr.appendChild(td3);
-    var falta = (+f[kA] || 0) - (+f[kB] || 0);
-    var td4 = el("td", "falta" + (Math.abs(falta) < 0.005 ? " ok" : ""),
-                 Math.abs(falta) < 0.005 ? "✓" : nf(falta));
-    tr.appendChild(td4);
-    var td5 = el("td");
+    var a = +f[kA] || 0, b = +f[kB] || 0, falta = a - b;
+    var estado = (a > 0 && Math.abs(falta) < 0.005) ? "pagado"
+               : (b > 0 ? "parcial" : "");
+    var tr = el("tr", estado);
+
+    var td1 = el("td", "conx");
+    td1.appendChild(campo(f, "t", false));
     var q = el("button", "quita", "×");
-    q.addEventListener("click", function(){
-      filas.splice(n, 1); guardar(); repintar();
-    });
-    td5.appendChild(q); tr.appendChild(td5);
+    q.addEventListener("click", function(){ filas.splice(n, 1); guardar(); repintar(); });
+    td1.appendChild(q);
+    tr.appendChild(td1);
+
+    tr.appendChild(celdaNum(f, kA, repintar));
+    tr.appendChild(celdaNum(f, kB, repintar));
+
+    var td4 = el("td", "falta" + (estado === "pagado" ? " ok" : ""),
+                 estado === "pagado" ? "✓ listo" : (falta ? "S/ " + nf(falta) : "—"));
+    tr.appendChild(td4);
     tbody.appendChild(tr);
   });
   tb.appendChild(tbody);
@@ -448,6 +468,9 @@ function pintarFinanzas(l){
   cuentas.forEach(function(c, idx){
     var caja = el("div", "cuenta");
     var h3 = el("h3", null, c.nombre);
+    var qp = cuadre(c);
+    var pct = qp.gProy ? Math.round(qp.gReal / qp.gProy * 100) : 0;
+    h3.appendChild(el("span", "pct", pct + "% pagado"));
     var x = el("button", "x", "×");
     x.addEventListener("click", function(){
       if (!confirm("¿Quitar la cuenta «" + c.nombre + "» de " + MESES[mes] + "?")) return;
@@ -456,6 +479,11 @@ function pintarFinanzas(l){
     h3.appendChild(x);
     caja.appendChild(h3);
 
+    var barra = el("div", "barra-cta");
+    var ib = el("i"); ib.style.width = Math.min(pct, 100) + "%";
+    barra.appendChild(ib);
+    caja.appendChild(barra);
+
     var doble = el("div", "doble");
     doble.appendChild(tablaFin(c, "gastos", repintar));
     doble.appendChild(tablaFin(c, "ingresos", repintar));
@@ -463,6 +491,7 @@ function pintarFinanzas(l){
 
     var ini = el("div", "inicio-mes");
     ini.appendChild(el("span", null, "Inicio del mes"));
+    ini.appendChild(el("span", "sol", "S/"));
     ini.appendChild(campo(c, "inicio", true, repintar));
     caja.appendChild(ini);
 
@@ -474,7 +503,10 @@ function pintarFinanzas(l){
      ["Proyectado fin de mes", nf(q.fin), q.fin < 0 ? "mal" : "bien"]].forEach(function(p, n){
       var d = el("div", n === 3 ? "destacado" : null);
       d.appendChild(el("span", "e", p[0]));
-      d.appendChild(el("span", "v" + (p[2] ? " " + p[2] : ""), "S/ " + p[1]));
+      var v = el("span", "v" + (p[2] ? " " + p[2] : ""));
+      v.appendChild(el("span", "sol", "S/"));
+      v.appendChild(document.createTextNode(" " + p[1]));
+      d.appendChild(v);
       res.appendChild(d);
     });
     caja.appendChild(res);
