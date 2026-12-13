@@ -938,6 +938,34 @@ function filaObjetivo(m){
   return fila;
 }
 
+/* Trae las finanzas del libro de Google de ese año. Solo lectura: la app
+   nunca escribe en su libro, que lleva años y no se toca sin pensarlo. */
+function traerDeLaHoja(anio, boton){
+  var u = urlNube();
+  if (!u){ alert("Primero conecta la hoja en Sincronizar."); return; }
+  var antes = boton.textContent;
+  boton.textContent = "trayendo…"; boton.disabled = true;
+  fetch(u + (u.indexOf("?") > -1 ? "&" : "?") + "que=finanzas&anio=" + anio)
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (!d || !d.ok) throw new Error((d && d.error) || "respuesta rara");
+      var meses = Object.keys(d.finanzas || {});
+      if (!meses.length) throw new Error("ese libro no trajo meses");
+      if (!confirm("Tu libro de " + anio + " tiene " + meses.length +
+                   " meses.\n\nEsto reemplaza las finanzas de " + anio +
+                   " en la app. Lo que hayas editado acá y no esté en la hoja se pierde.\n\n¿Seguir?")){
+        boton.textContent = antes; boton.disabled = false; return;
+      }
+      meses.forEach(function(m){ est.finanzas[m] = d.finanzas[m]; });
+      if (d.fijos && d.fijos.length) est.fijos = d.fijos;
+      guardar(); pintar();
+    })
+    .catch(function(err){
+      alert("No se pudo traer: " + err.message);
+      boton.textContent = antes; boton.disabled = false;
+    });
+}
+
 function pintarFinanzas(l){
   camposMes = []; refrescosMes = [];
   var hoy = hoyISO();
@@ -952,9 +980,12 @@ function pintarFinanzas(l){
   sig.addEventListener("click", function(){ moverFin(1); });
   var bh = el("button", "hoyb", "hoy");
   bh.addEventListener("click", function(){ mesFin = hoy.slice(0,7); pintar(); });
+  var bt = el("button", "hoyb traer", "↓ mi hoja " + anio);
+  bt.title = "Traer las finanzas de " + anio + " desde tu libro de Google";
+  bt.addEventListener("click", function(){ traerDeLaHoja(anio, bt); });
   cab.appendChild(ant);
   cab.appendChild(el("div", "nom", MESES[mes] + " " + anio));
-  cab.appendChild(sig); cab.appendChild(bh);
+  cab.appendChild(sig); cab.appendChild(bh); cab.appendChild(bt);
   l.appendChild(cab);
 
   var cuentas = cuentasDe(mesFin);
