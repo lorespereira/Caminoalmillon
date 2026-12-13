@@ -1,6 +1,6 @@
 // Cache simple: la app entera son tres archivos y no cambia seguido.
 // Los datos NUNCA pasan por acá — viven en localStorage, en el teléfono.
-const CACHE = "camino-v11";
+const CACHE = "camino-v12";
 const ARCHIVOS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (e) => {

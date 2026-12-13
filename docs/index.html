@@ -214,13 +214,15 @@
   .tarjeta .cuando{font-family:var(--num); font-size:11px; color:var(--tono); margin-top:5px}
 
   /* ── finanzas: que se lea como una hoja de cálculo ── */
-  .cuenta{background:var(--hoja); border:1px solid var(--linea-f); border-radius:7px;
+  /* Ojo: NO llamar a esto .cuenta — esa clase ya la usan los contadores del
+     menú lateral, y el estilo de la caja se les aplicaba encima. */
+  .ctabox{background:var(--hoja); border:1px solid var(--linea-f); border-radius:7px;
           margin-bottom:16px; overflow:hidden; box-shadow:0 1px 2px rgba(0,0,0,.04)}
-  .cuenta > h3{margin:0; padding:12px 15px; background:var(--marino); color:#fff;
+  .ctabox > h3{margin:0; padding:12px 15px; background:var(--marino); color:#fff;
                font-size:14.5px; font-weight:700; display:flex; align-items:center; gap:10px}
-  .cuenta > h3 .x{margin-left:auto; background:transparent; border:0; color:#8E97C0;
+  .ctabox > h3 .x{margin-left:auto; background:transparent; border:0; color:#8E97C0;
                   cursor:pointer; font-family:var(--num); font-size:15px}
-  .cuenta > h3 .pct{font-family:var(--num); font-size:11px; font-weight:700;
+  .ctabox > h3 .pct{font-family:var(--num); font-size:11px; font-weight:700;
                     background:rgba(255,255,255,.14); padding:3px 8px; border-radius:20px}
 
   .doble{display:grid; grid-template-columns:1fr}
@@ -378,6 +380,6 @@
     <button type="submit" class="ok" value="ok">Guardar</button></div>
 </form></dialog>
 
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

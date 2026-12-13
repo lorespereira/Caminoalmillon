@@ -366,11 +366,28 @@ function cuadre(c){
 
 function campo(obj, clave, numerico, alCambiar){
   var e = el("input", numerico ? "n" : null);
-  e.value = numerico ? (obj[clave] ? obj[clave] : "") : (obj[clave] || "");
-  if (numerico){ e.inputMode = "decimal"; e.placeholder = "0"; }
-  e.addEventListener("change", function(){
-    obj[clave] = numerico ? (parseFloat(e.value.replace(",", ".")) || 0) : e.value;
-    guardar(); if (alCambiar) alCambiar();
+  if (!numerico){
+    e.value = obj[clave] || "";
+    e.addEventListener("change", function(){
+      obj[clave] = e.value; guardar(); if (alCambiar) alCambiar();
+    });
+    return e;
+  }
+  /* Con separador de miles al verlo, y el número pelado al editarlo: nadie
+     quiere pelearse con las comas mientras escribe. */
+  e.inputMode = "decimal";
+  e.placeholder = "0";
+  e.value = obj[clave] ? nf(obj[clave]) : "";
+  e.addEventListener("focus", function(){
+    e.value = obj[clave] ? String(obj[clave]) : "";
+    setTimeout(function(){ e.select(); }, 0);
+  });
+  e.addEventListener("blur", function(){
+    var v = parseFloat(String(e.value).replace(/[^0-9.\-]/g, "")) || 0;
+    var cambio = Math.abs(v - (+obj[clave] || 0)) > 0.0001;
+    obj[clave] = v;
+    e.value = v ? nf(v) : "";
+    if (cambio){ guardar(); if (alCambiar) alCambiar(); }
   });
   return e;
 }
@@ -384,16 +401,19 @@ function celdaNum(obj, clave, repintar){
   return td;
 }
 
-function tablaFin(cuenta, lado, repintar){
+function tablaFin(cuenta, lado, repintar, registrar, refrescarTodo){
   var esGasto = lado === "gastos";
   var filas = cuenta[lado];
   var kA = esGasto ? "c" : "p", kB = esGasto ? "p" : "r";
 
   var cont = el("div", "lado");
   var h4 = el("h4", null, esGasto ? "Gastos" : "Ingresos");
-  var tot = sumar(filas, kB), totP = sumar(filas, kA);
-  h4.appendChild(el("span", "tot", "S/ " + nf(tot) + " de " + nf(totP)));
+  var elTot = el("span", "tot");
+  h4.appendChild(elTot);
   cont.appendChild(h4);
+  registrar(function(){
+    elTot.textContent = "S/ " + nf(sumar(filas, kB)) + " de " + nf(sumar(filas, kA));
+  });
 
   var tb = el("table", "fin");
   ["c1","c2","c3","c4"].forEach(function(c){
@@ -408,10 +428,7 @@ function tablaFin(cuenta, lado, repintar){
 
   var tbody = el("tbody");
   filas.forEach(function(f, n){
-    var a = +f[kA] || 0, b = +f[kB] || 0, falta = a - b;
-    var estado = (a > 0 && Math.abs(falta) < 0.005) ? "pagado"
-               : (b > 0 ? "parcial" : "");
-    var tr = el("tr", estado);
+    var tr = el("tr");
 
     var td1 = el("td", "conx");
     td1.appendChild(campo(f, "t", false));
@@ -420,12 +437,18 @@ function tablaFin(cuenta, lado, repintar){
     td1.appendChild(q);
     tr.appendChild(td1);
 
-    tr.appendChild(celdaNum(f, kA, repintar));
-    tr.appendChild(celdaNum(f, kB, repintar));
+    tr.appendChild(celdaNum(f, kA, function(){ refrescarTodo(); }));
+    tr.appendChild(celdaNum(f, kB, function(){ refrescarTodo(); }));
 
-    var td4 = el("td", "falta" + (estado === "pagado" ? " ok" : ""),
-                 estado === "pagado" ? "✓ listo" : (falta ? "S/ " + nf(falta) : "—"));
+    var td4 = el("td", "falta");
     tr.appendChild(td4);
+    registrar(function(){
+      var x = +f[kA] || 0, y = +f[kB] || 0, d = x - y;
+      var est2 = (x > 0 && Math.abs(d) < 0.005) ? "pagado" : (y > 0 ? "parcial" : "");
+      tr.className = est2;
+      td4.className = "falta" + (est2 === "pagado" ? " ok" : "");
+      td4.textContent = est2 === "pagado" ? "✓ listo" : (d ? "S/ " + nf(d) : "—");
+    });
     tbody.appendChild(tr);
   });
   tb.appendChild(tbody);
@@ -444,7 +467,7 @@ function pintarFinanzas(l){
   var hoy = hoyISO();
   if (!mesFin) mesFin = hoy.slice(0, 7);
   var anio = +mesFin.split("-")[0], mes = +mesFin.split("-")[1] - 1;
-  var repintar = function(){ pintar(); };
+  var repintar = function(){ pintar(); };   // solo cuando cambia la estructura
 
   var cab = el("div", "mescab");
   var ant = el("button", null, "‹");
@@ -466,11 +489,14 @@ function pintarFinanzas(l){
   }
 
   cuentas.forEach(function(c, idx){
-    var caja = el("div", "cuenta");
+    var caja = el("div", "ctabox");
+    var refrescos = [];
+    var registrar = function(fn){ refrescos.push(fn); };
+    var refrescar = function(){ refrescos.forEach(function(fn){ fn(); }); };
+
     var h3 = el("h3", null, c.nombre);
-    var qp = cuadre(c);
-    var pct = qp.gProy ? Math.round(qp.gReal / qp.gProy * 100) : 0;
-    h3.appendChild(el("span", "pct", pct + "% pagado"));
+    var elPct = el("span", "pct");
+    h3.appendChild(elPct);
     var x = el("button", "x", "×");
     x.addEventListener("click", function(){
       if (!confirm("¿Quitar la cuenta «" + c.nombre + "» de " + MESES[mes] + "?")) return;
@@ -480,36 +506,51 @@ function pintarFinanzas(l){
     caja.appendChild(h3);
 
     var barra = el("div", "barra-cta");
-    var ib = el("i"); ib.style.width = Math.min(pct, 100) + "%";
+    var ib = el("i");
     barra.appendChild(ib);
     caja.appendChild(barra);
+    registrar(function(){
+      var q2 = cuadre(c);
+      var p2 = q2.gProy ? Math.round(q2.gReal / q2.gProy * 100) : 0;
+      elPct.textContent = p2 + "% pagado";
+      ib.style.width = Math.min(p2, 100) + "%";
+    });
 
     var doble = el("div", "doble");
-    doble.appendChild(tablaFin(c, "gastos", repintar));
-    doble.appendChild(tablaFin(c, "ingresos", repintar));
+    doble.appendChild(tablaFin(c, "gastos", repintar, registrar, refrescar));
+    doble.appendChild(tablaFin(c, "ingresos", repintar, registrar, refrescar));
     caja.appendChild(doble);
 
     var ini = el("div", "inicio-mes");
     ini.appendChild(el("span", null, "Inicio del mes"));
     ini.appendChild(el("span", "sol", "S/"));
-    ini.appendChild(campo(c, "inicio", true, repintar));
+    ini.appendChild(campo(c, "inicio", true, refrescar));
     caja.appendChild(ini);
 
-    var q = cuadre(c);
     var res = el("div", "resumen-c");
-    [["Total ingresos", nf(q.iReal), ""],
-     ["Total gastos", nf(q.gReal), ""],
-     ["Dinero actual", nf(q.actual), q.actual < 0 ? "mal" : "bien"],
-     ["Proyectado fin de mes", nf(q.fin), q.fin < 0 ? "mal" : "bien"]].forEach(function(p, n){
+    var valores = [];
+    ["Total ingresos", "Total gastos", "Dinero actual", "Proyectado fin de mes"].forEach(function(et, n){
       var d = el("div", n === 3 ? "destacado" : null);
-      d.appendChild(el("span", "e", p[0]));
-      var v = el("span", "v" + (p[2] ? " " + p[2] : ""));
+      d.appendChild(el("span", "e", et));
+      var v = el("span", "v");
       v.appendChild(el("span", "sol", "S/"));
-      v.appendChild(document.createTextNode(" " + p[1]));
-      d.appendChild(v);
-      res.appendChild(d);
+      var txt = document.createTextNode("");
+      v.appendChild(txt);
+      d.appendChild(v); res.appendChild(d);
+      valores.push({ v: v, txt: txt });
+    });
+    registrar(function(){
+      var q2 = cuadre(c);
+      var datos = [[q2.iReal, ""], [q2.gReal, ""],
+                   [q2.actual, q2.actual < 0 ? "mal" : "bien"],
+                   [q2.fin, q2.fin < 0 ? "mal" : "bien"]];
+      valores.forEach(function(o, n){
+        o.txt.nodeValue = " " + nf(datos[n][0]);
+        o.v.className = "v" + (datos[n][1] ? " " + datos[n][1] : "");
+      });
     });
     caja.appendChild(res);
+    refrescar();
     l.appendChild(caja);
   });
 
@@ -524,7 +565,7 @@ function pintarFinanzas(l){
 
   if (est.fijos && est.fijos.length){
     l.appendChild(el("h2", null, "Gastos fijos"));
-    var caja2 = el("div", "cuenta");
+    var caja2 = el("div", "ctabox");
     var tb = el("table", "fin");
     var trh = el("tr");
     ["Concepto", "Monto", "Cuota", "Falta", ""].forEach(function(x){ trh.appendChild(el("th", null, x)); });
