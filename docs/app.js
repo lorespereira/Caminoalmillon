@@ -253,50 +253,76 @@ function textoFecha(f){
   return d.getDate() + " de " + MESES[d.getMonth()];
 }
 
+/* Un color estable por proyecto, sacado de su id. Así cada frente se
+   reconoce de un vistazo sin tener que elegir colores a mano. */
+function colorProy(pid){
+  var h = 0;
+  for (var i = 0; i < pid.length; i++) h = (h * 31 + pid.charCodeAt(i)) % 360;
+  var oscuro = matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
+  return oscuro ? "hsl(" + h + ",48%,70%)" : "hsl(" + h + ",55%,34%)";
+}
+function fondoProy(pid){
+  var h = 0;
+  for (var i = 0; i < pid.length; i++) h = (h * 31 + pid.charCodeAt(i)) % 360;
+  var oscuro = matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
+  return oscuro ? "hsl(" + h + ",30%,19%)" : "hsl(" + h + ",62%,95%)";
+}
+
 function pintarAgenda(l){
   var hoy = hoyISO();
-  if (!mesVista) mesVista = hoy.slice(0,7);
+  if (!mesVista) mesVista = hoy.slice(0, 7);
   if (!diaSel) diaSel = hoy;
   var anio = +mesVista.split("-")[0], mes = +mesVista.split("-")[1] - 1;
 
   var cab = el("div", "mescab");
-  var ant = el("button", null, "‹");
-  ant.addEventListener("click", function(){ mover(-1); });
-  var nom = el("div", "nom", MESES[mes] + " " + anio);
-  var sig = el("button", null, "›");
-  sig.addEventListener("click", function(){ mover(1); });
+  var ant = el("button", null, "‹"); ant.addEventListener("click", function(){ mover(-1); });
+  var sig = el("button", null, "›"); sig.addEventListener("click", function(){ mover(1); });
   var bh = el("button", "hoyb", "hoy");
   bh.addEventListener("click", function(){ mesVista = hoy.slice(0,7); diaSel = hoy; pintar(); });
-  cab.appendChild(ant); cab.appendChild(nom); cab.appendChild(sig); cab.appendChild(bh);
+  cab.appendChild(ant);
+  cab.appendChild(el("div", "nom", MESES[mes] + " " + anio));
+  cab.appendChild(sig); cab.appendChild(bh);
   l.appendChild(cab);
 
-  var rej = el("div", "dias");
-  DIAS.forEach(function(d){ rej.appendChild(el("div", "cab", d)); });
+  var caja = el("div", "rejilla");
+  var tabla = el("div", "mes");
+  var cs = el("div", "cabsem");
+  ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].forEach(function(d){ cs.appendChild(el("div", null, d)); });
+  tabla.appendChild(cs);
 
   var primero = new Date(anio, mes, 1);
-  var desplazar = (primero.getDay() + 6) % 7;          // lunes primero
+  var desplazar = (primero.getDay() + 6) % 7;
   var ultimo = new Date(anio, mes + 1, 0).getDate();
-  for (var k = 0; k < desplazar; k++) rej.appendChild(el("button", "dia fuera", ""));
+  var total = desplazar + ultimo;
+  var semanas = Math.ceil(total / 7);
 
-  for (var d = 1; d <= ultimo; d++){
-    var iso = anio + "-" + ("0"+(mes+1)).slice(-2) + "-" + ("0"+d).slice(-2);
-    var cls = "dia";
-    if (iso === hoy) cls += " hoy";
-    if (iso === diaSel) cls += " viva";
-    var b = el("button", cls, "");
-    b.appendChild(el("span", null, String(d)));
-    var hay = conFecha(iso);
-    var pt = el("div", "pt");
-    if (hay.length){
-      var todas = hay.every(function(x){ return x.estado === "hecha"; });
-      if (todas) b.className += " hecho";
-      for (var j = 0; j < Math.min(hay.length, 3); j++) pt.appendChild(el("i"));
+  for (var w = 0; w < semanas; w++){
+    var fila = el("div", "semana");
+    for (var c = 0; c < 7; c++){
+      var d = w * 7 + c - desplazar + 1;
+      if (d < 1 || d > ultimo){ fila.appendChild(el("div", "celda fuera")); continue; }
+      var iso = anio + "-" + ("0"+(mes+1)).slice(-2) + "-" + ("0"+d).slice(-2);
+      var cls = "celda" + (iso === hoy ? " hoy" : "") + (iso === diaSel ? " viva" : "");
+      var cel = el("button", cls);
+      cel.appendChild(el("div", "num", String(d)));
+
+      var deEse = conFecha(iso).sort(function(a,b){ return (a.orden||0)-(b.orden||0); });
+      deEse.slice(0, 3).forEach(function(it){
+        var ch = el("div", "chip" + (it.estado === "hecha" ? " listo" : ""), it.titulo);
+        ch.style.color = colorProy(it.proy || "x");
+        ch.style.background = fondoProy(it.proy || "x");
+        ch.title = it.titulo + (it.cuerpo ? " · " + it.cuerpo : "");
+        cel.appendChild(ch);
+      });
+      if (deEse.length > 3) cel.appendChild(el("div", "masdia", "+" + (deEse.length - 3) + " más"));
+
+      (function(f){ cel.addEventListener("click", function(){ diaSel = f; pintar(); }); })(iso);
+      fila.appendChild(cel);
     }
-    b.appendChild(pt);
-    (function(f){ b.addEventListener("click", function(){ diaSel = f; pintar(); }); })(iso);
-    rej.appendChild(b);
+    tabla.appendChild(fila);
   }
-  l.appendChild(rej);
+  caja.appendChild(tabla);
+  l.appendChild(caja);
 
   var sel = el("div", "diasel", textoFecha(diaSel) === "hoy" ? "Hoy" : textoFecha(diaSel));
   var mas = el("button", "mas", "+ agregar");
@@ -304,9 +330,9 @@ function pintarAgenda(l){
   sel.appendChild(mas);
   l.appendChild(sel);
 
-  var deEseDia = conFecha(diaSel).sort(function(a,b){ return (a.orden||0)-(b.orden||0); });
-  if (!deEseDia.length) l.appendChild(el("div", "vacio", "Nada este día."));
-  else deEseDia.forEach(function(i){ l.appendChild(tarjetaItem(i)); });
+  var lista = conFecha(diaSel).sort(function(a,b){ return (a.orden||0)-(b.orden||0); });
+  if (!lista.length) l.appendChild(el("div", "vacio", "Nada este día."));
+  else lista.forEach(function(it){ l.appendChild(tarjetaItem(it)); });
 }
 
 function mover(n){
