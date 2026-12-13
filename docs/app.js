@@ -823,7 +823,9 @@ var FUENTE_METAS = [
   ["facturar", "clinica", "ingresos_mes"],
   ["cobrar", "clinica", "por_cobrar_cobrado"],
   ["cerrar 7 de los 14", "clinica", "propuestas_cerradas"],
-  ["llegar a s/ 1,727 vendidos", "essenza", "vendido"]
+  ["llegar a s/ 1,727 vendidos", "essenza", "vendido"],
+  ["gift cards", "clinica", "giftcards"],
+  ["plan sonrisa", "clinica", "membresias"]
 ];
 
 function _plano(x){
