@@ -816,6 +816,78 @@ function colorAvance(p){
   return "var(--ambar)";
 }
 
+/* De dónde sale sola cada meta. La clave es el campo que devuelve
+   ?que=metricas; el título se compara sin tildes ni mayúsculas. */
+var FUENTE_METAS = [
+  ["resenas de google", "clinica", "resenas"],
+  ["facturar", "clinica", "ingresos_mes"],
+  ["cobrar", "clinica", "por_cobrar_cobrado"],
+  ["cerrar 7 de los 14", "clinica", "propuestas_cerradas"],
+  ["llegar a s/ 1,727 vendidos", "essenza", "vendido"]
+];
+
+function _plano(x){
+  return String(x || "").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function actualizarMetas(boton){
+  var u = urlNube();
+  if (!u){ alert("Primero conecta la hoja en Sincronizar."); return; }
+  var antes = boton.textContent;
+  boton.textContent = "consultando…"; boton.disabled = true;
+  fetch(u + (u.indexOf("?") > -1 ? "&" : "?") + "que=metricas")
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (!d || !d.ok) throw new Error("respuesta rara");
+      var fallos = [];
+      ["clinica", "essenza"].forEach(function(k){
+        if (d[k] && d[k].error) fallos.push(k + ": " + d[k].error);
+      });
+
+      var cambios = [];
+      metasMedibles().forEach(function(m){
+        var t = _plano(m.titulo);
+        FUENTE_METAS.forEach(function(f){
+          if (t.indexOf(f[0]) === -1) return;
+          var origen = d[f[1]];
+          if (!origen || origen.error) return;
+          var v = null;
+          if (f[2] === "por_cobrar_cobrado"){
+            /* La meta es cobrar 10,000 de los 19,850: lo cobrado es lo que
+               bajó la deuda desde el punto de partida, no el saldo. */
+            var base = +m.base_cobranza || 19850;
+            if (m.base_cobranza == null) m.base_cobranza = base;
+            v = Math.max(0, Math.round((base - (+origen.por_cobrar || 0)) * 100) / 100);
+          } else if (f[2] === "propuestas_cerradas"){
+            var b2 = +m.base_propuestas || 14;
+            if (m.base_propuestas == null) m.base_propuestas = b2;
+            v = Math.max(0, b2 - (+origen.propuestas_sin_respuesta || 0));
+          } else {
+            v = +origen[f[2]];
+          }
+          if (v == null || isNaN(v)) return;
+          if (Math.abs((+m.actual || 0) - v) < 0.005) return;
+          if (m.desde == null || m.desde === "") m.desde = m.actual || 0;
+          m.hist = (m.hist || []).concat([{ f: hoyISO(), v: v }]).slice(-40);
+          cambios.push(m.titulo.slice(0, 34) + ": " + nf(m.actual || 0) + " → " + nf(v));
+          m.actual = v;
+        });
+      });
+
+      guardar(); pintar();
+      var msg = cambios.length
+        ? "Actualizadas " + cambios.length + ":\n\n" + cambios.join("\n")
+        : "Todo estaba al día, no cambió nada.";
+      if (fallos.length) msg += "\n\nNo respondieron:\n" + fallos.join("\n");
+      alert(msg);
+    })
+    .catch(function(err){
+      alert("No se pudo consultar: " + err.message);
+      boton.textContent = antes; boton.disabled = false;
+    });
+}
+
 function pintarObjetivos(l){
   var metas = metasMedibles();
   if (!metas.length){
@@ -829,6 +901,14 @@ function pintarObjetivos(l){
   var medio = conNumeros.length
     ? Math.round(conNumeros.reduce(function(t, m){ return t + avance(m); }, 0) / conNumeros.length)
     : 0;
+
+  var cab = el("div", "mescab");
+  cab.appendChild(el("div", "nom", "Objetivos"));
+  var ba = el("button", "hoyb traer", "↻ traer cifras");
+  ba.title = "Leer los números de la clínica y de la tienda";
+  ba.addEventListener("click", function(){ actualizarMetas(ba); });
+  cab.appendChild(ba);
+  l.appendChild(cab);
 
   var res = el("div", "obresumen");
   [[String(metas.length), "metas"],

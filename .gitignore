@@ -9,3 +9,4 @@ extraer_finanzas.py
 importar-completo.json
 armar_importacion.py
 .libros-finanzas.json
+.tokens-metricas.json
