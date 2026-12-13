@@ -236,8 +236,8 @@
   .lado > h4 .tot{margin-left:auto; font-size:11px; color:var(--tinta)}
 
   table.fin{width:100%; border-collapse:collapse; font-size:13px; table-layout:fixed}
-  table.fin col.c1{width:32%} table.fin col.c2{width:22%}
-  table.fin col.c3{width:22%} table.fin col.c4{width:24%}
+  table.fin col.c1{width:36%} table.fin col.c2{width:21%}
+  table.fin col.c3{width:21%} table.fin col.c4{width:22%}
   table.fin th{font-family:var(--num); font-size:9px; font-weight:700; letter-spacing:.09em;
                text-transform:uppercase; color:var(--tenue); text-align:right;
                padding:5px 8px; background:var(--raya-suave);
@@ -256,10 +256,14 @@
   .celdaT{display:flex; align-items:center; min-width:0}
   .celdaT input.txt{flex:1; min-width:0}
   .celdaT .lazo{flex:none; font-size:11px; color:var(--tono); padding:0 3px; cursor:help}
-  .celdaT input.q{flex:none; width:46px; text-align:center; font-family:var(--num);
+  /* La cuota vacía se encoge: con 8 filas de «Prestamo …» el nombre
+     importa más que un recuadro en blanco. Al tocarla se abre. */
+  .celdaT input.q{flex:none; width:44px; text-align:center; font-family:var(--num);
                   font-size:10px; font-weight:700; color:var(--tono);
                   background:var(--tono-claro); border-radius:3px; padding:3px 2px;
-                  margin-right:4px}
+                  margin-right:4px; transition:width .12s}
+  .celdaT input.q:placeholder-shown{width:13px; background:transparent; opacity:.4}
+  .celdaT input.q:focus{width:44px; background:var(--tono-claro); opacity:1}
   .celdaT input.q::placeholder{color:var(--tenue); font-weight:400}
   .celdaT input.q:focus{outline:1.5px solid var(--tono); outline-offset:0}
   .celdaN .sol{font-family:var(--num); font-size:10px; color:var(--tenue); flex:none}
@@ -431,6 +435,6 @@
     <button type="submit" class="ok" value="ok">Guardar</button></div>
 </form></dialog>
 
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>

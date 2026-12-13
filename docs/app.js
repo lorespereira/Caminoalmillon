@@ -374,11 +374,30 @@ function espejar(fila, esGasto){
         if (o === fila || o.tr !== fila.tr) continue;
         var otroEsGasto = lados[j][1];
         if (otroEsGasto === esGasto) continue;     // el par siempre es gasto↔ingreso
-        if (esGasto){ o.p = fila.c; o.r = fila.p; o.p_f = fila.c_f; o.r_f = fila.p_f; }
-        else        { o.c = fila.p; o.p = fila.r; o.c_f = fila.p_f; o.p_f = fila.r_f; }
-        if (!o.p_f) delete o.p_f;
-        if (!o.r_f) delete o.r_f;
-        if (!o.c_f) delete o.c_f;
+        /* Copiar «sin fórmula» encima de una fórmula destruye el desglose del
+           otro lado. Si el origen no trae operación, la del destino se
+           conserva mientras siga dando el mismo número. */
+        var pares = esGasto
+          ? [["p", "c"], ["r", "p"]]      // destino ingreso ← origen gasto
+          : [["c", "p"], ["p", "r"]];     // destino gasto   ← origen ingreso
+        pares.forEach(function(par){
+          var dest = par[0], ori = par[1];
+          var v = +fila[ori] || 0;
+          o[dest] = v;
+          var fOri = fila[ori + "_f"];
+          if (fOri){ o[dest + "_f"] = fOri; return; }
+          var fDest = o[dest + "_f"];
+          if (!fDest) return;
+          var vale;
+          try { vale = calcular(fDest); } catch (e){ vale = null; }
+          if (vale === null){ delete o[dest + "_f"]; return; }
+          if (Math.abs(vale - v) <= 0.005) return;        // sigue cuadrando
+          /* No se tira un desglose de 14 montos porque el otro lado cambió
+             de 4337 a 4338: se le agrega la diferencia como una línea más,
+             que él puede editar o borrar en el desglose. */
+          var dif = Math.round((v - vale) * 100) / 100;
+          o[dest + "_f"] = fDest + (dif < 0 ? "-" + Math.abs(dif) : "+" + dif);
+        });
         return;
       }
     }
