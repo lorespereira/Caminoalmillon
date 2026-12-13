@@ -506,7 +506,16 @@ function tablaFin(cuenta, lado, repintar, registrar, refrescarTodo){
     var tr = el("tr");
 
     var td1 = el("td", "conx");
-    td1.appendChild(campo(f, "t", false));
+    var cajaT = el("div", "celdaT");
+    var inTxt = campo(f, "t", false);
+    inTxt.className = "txt";
+    cajaT.appendChild(inTxt);
+    var inQ = campo(f, "q", false);
+    inQ.className = "q";
+    inQ.placeholder = "—";
+    inQ.title = "Cuota: por ejemplo 5/30";
+    cajaT.appendChild(inQ);
+    td1.appendChild(cajaT);
     var q = el("button", "quita", "×");
     q.addEventListener("click", function(){ filas.splice(n, 1); guardar(); repintar(); });
     td1.appendChild(q);
@@ -670,16 +679,35 @@ function pintarFinanzas(l){
   }
 }
 
+/* «5/30» pasa a «6/30». Lo que no tenga esa forma se deja igual. */
+function siguienteCuota(q){
+  var m = /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(String(q || ""));
+  if (!m) return q || "";
+  var va = +m[1] + 1, de = +m[2];
+  return Math.min(va, de) + "/" + de;
+}
+
 function moverFin(n){
   var a = +mesFin.split("-")[0], m = +mesFin.split("-")[1] - 1 + n;
   var d = new Date(a, m, 1);
-  var nuevo = d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2);
-  // Un mes futuro vacío arranca con el proyectado del anterior como inicio.
+  var nuevo = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2);
+
+  /* Un mes futuro vacío no arranca en blanco: hereda las cuentas con el
+     proyectado del mes anterior como inicio, y arrastra los gastos que
+     llevan cuota (las deudas y los fijos) con la cuota ya avanzada y el
+     pagado en cero. Lo de una sola vez no se copia. */
   if (!est.finanzas[nuevo] && est.finanzas[mesFin]){
     est.finanzas[nuevo] = est.finanzas[mesFin].map(function(c){
+      var fijos = c.gastos.filter(function(g){ return (g.q || "").trim(); })
+        .map(function(g){
+          var copia = { t: g.t, c: +g.c || 0, p: 0, q: siguienteCuota(g.q) };
+          if (g.c_f) copia.c_f = g.c_f;
+          return copia;
+        });
       return { nombre: c.nombre, inicio: Math.round(cuadre(c).fin * 100) / 100,
-               gastos: [], ingresos: [] };
+               gastos: fijos, ingresos: [] };
     });
+    guardar();
   }
   mesFin = nuevo;
   pintar();

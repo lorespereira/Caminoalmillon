@@ -250,6 +250,15 @@
   table.fin tbody tr.parcial td:first-child{border-left-color:var(--ambar)}
 
   .celdaN{display:flex; align-items:center; gap:2px; padding:0 5px; min-width:0}
+  /* El concepto comparte celda con su cuota, como «Deuda Interbank | 5/30». */
+  .celdaT{display:flex; align-items:center; min-width:0}
+  .celdaT input.txt{flex:1; min-width:0}
+  .celdaT input.q{flex:none; width:46px; text-align:center; font-family:var(--num);
+                  font-size:10px; font-weight:700; color:var(--tono);
+                  background:var(--tono-claro); border-radius:3px; padding:3px 2px;
+                  margin-right:4px}
+  .celdaT input.q::placeholder{color:var(--tenue); font-weight:400}
+  .celdaT input.q:focus{outline:1.5px solid var(--tono); outline-offset:0}
   .celdaN .sol{font-family:var(--num); font-size:10px; color:var(--tenue); flex:none}
   table.fin input{width:100%; border:0; background:transparent; color:var(--tinta);
                   font-family:var(--ui); font-size:13px; padding:8px 7px}
@@ -386,6 +395,6 @@
     <button type="submit" class="ok" value="ok">Guardar</button></div>
 </form></dialog>
 
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
