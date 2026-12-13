@@ -96,6 +96,7 @@ function pintarMenu(){
   entrada("inicio", "🏠", "Inicio");
   entrada("agenda", "📅", "Agenda");
   entrada("finanzas", "💰", "Finanzas");
+  entrada("objetivos", "📊", "Objetivos");
 
   nav.appendChild(el("div", "sep", "PROYECTOS"));
   est.proyectos.forEach(function(p){
@@ -131,7 +132,7 @@ function pintarMenu(){
   pie.title = "Si esto no coincide con lo último, es caché: recarga con Cmd+Shift+R";
   nav.appendChild(pie);
 
-  var titulos = { inicio: "Inicio", agenda: "Agenda", finanzas: "Finanzas" };
+  var titulos = { inicio: "Inicio", agenda: "Agenda", finanzas: "Finanzas", objetivos: "Objetivos" };
   document.getElementById("btitulo").textContent =
     titulos[pestana] || proyNombre(pestana) || "Camino al millón";
 }
@@ -788,6 +789,155 @@ function tablaFin(cuenta, lado, repintar, registrar){
   return cont;
 }
 
+/* Los objetivos no son una lista nueva: son las metas que ya tiene en cada
+   proyecto, con tres números encima (dónde está, a dónde va, para cuándo).
+   Van en el propio item, así que viajan por la hoja como cualquier otro campo. */
+function metasMedibles(){
+  return est.items.filter(function(i){ return i.tipo === "meta"; })
+    .sort(function(a, b){
+      var fa = a.hasta || "9999", fb = b.hasta || "9999";
+      if (fa !== fb) return fa < fb ? -1 : 1;
+      return (a.orden || 0) - (b.orden || 0);
+    });
+}
+
+/* La barra va de 0 a la meta, como cualquiera espera: 7 reseñas de 50 son
+   14%, no 0%. El punto de partida se usa solo para el «+N desde tal día». */
+function avance(m){
+  var a = (+m.actual || 0), meta = (+m.objetivo || 0);
+  if (m.objetivo === "" || m.objetivo == null || !meta) return null;
+  return Math.max(0, Math.min(100, Math.round(a / meta * 100)));
+}
+
+function colorAvance(p){
+  if (p === null) return "var(--raya)";
+  if (p >= 100) return "var(--listo)";
+  if (p >= 50) return "var(--tono)";
+  return "var(--ambar)";
+}
+
+function pintarObjetivos(l){
+  var metas = metasMedibles();
+  if (!metas.length){
+    l.appendChild(el("div", "vacio",
+      "Todavía no hay metas. Agrégalas en la sección Metas de cada proyecto."));
+    return;
+  }
+
+  var conNumeros = metas.filter(function(m){ return avance(m) !== null; });
+  var logradas = conNumeros.filter(function(m){ return avance(m) >= 100; }).length;
+  var medio = conNumeros.length
+    ? Math.round(conNumeros.reduce(function(t, m){ return t + avance(m); }, 0) / conNumeros.length)
+    : 0;
+
+  var res = el("div", "obresumen");
+  [[String(metas.length), "metas"],
+   [conNumeros.length + " de " + metas.length, "con número"],
+   [medio + "%", "avance medio"]].forEach(function(p){
+    var d = el("div");
+    d.appendChild(el("span", "n", p[0]));
+    d.appendChild(el("span", "e", p[1]));
+    res.appendChild(d);
+  });
+  l.appendChild(res);
+
+  var porProy = {};
+  metas.forEach(function(m){ (porProy[m.proy] = porProy[m.proy] || []).push(m); });
+
+  est.proyectos.forEach(function(p){
+    var lista = porProy[p.id];
+    if (!lista) return;
+    l.appendChild(el("div", "obgrupo", p.nombre));
+    var caja = el("div", "obtabla");
+    lista.forEach(function(m){ caja.appendChild(filaObjetivo(m)); });
+    l.appendChild(caja);
+  });
+}
+
+function filaObjetivo(m){
+  var fila = el("div", "obfila");
+
+  var izq = el("div");
+  var nom = el("div", "nom", m.titulo);
+  nom.contentEditable = "true";
+  nom.addEventListener("blur", function(){
+    if (nom.textContent.trim() && nom.textContent !== m.titulo){
+      m.titulo = nom.textContent.trim(); guardar();
+    }
+  });
+  izq.appendChild(nom);
+  if (m.cuerpo) izq.appendChild(el("div", "nota", m.cuerpo));
+  fila.appendChild(izq);
+
+  var barra, pieTxt;
+  function refrescar(){
+    var p = avance(m);
+    barra.style.width = (p === null ? 0 : p) + "%";
+    barra.style.background = colorAvance(p);
+    pieTxt.textContent = p === null ? "falta ponerle números"
+      : p + "%" + (m.objetivo ? "  ·  " + nf(m.actual || 0) + " de " + nf(m.objetivo) : "");
+  }
+
+  function cifra(etiqueta, clave){
+    var c = el("div", "obcifra");
+    c.appendChild(el("span", "et", etiqueta));
+    var inp = el("input");
+    inp.inputMode = "decimal";
+    inp.placeholder = "—";
+    inp.value = m[clave] != null && m[clave] !== "" ? nf(m[clave]) : "";
+    inp.addEventListener("focus", function(){
+      inp.value = m[clave] != null && m[clave] !== "" ? String(m[clave]) : "";
+      setTimeout(function(){ inp.select(); }, 0);
+    });
+    inp.addEventListener("blur", function(){
+      var txt = inp.value.trim();
+      var v;
+      if (txt === ""){ v = ""; } else { try { v = calcular(txt); } catch (e){ v = +txt || 0; } }
+      var cambio = String(m[clave] == null ? "" : m[clave]) !== String(v);
+      if (clave === "actual" && cambio && v !== ""){
+        if (m.desde == null || m.desde === "") m.desde = m.actual != null ? m.actual : 0;
+        m.hist = (m.hist || []).concat([{ f: hoyISO(), v: v }]).slice(-40);
+      }
+      m[clave] = v;
+      inp.value = v === "" ? "" : nf(v);
+      if (cambio){ guardar(); refrescar(); }
+    });
+    c.appendChild(inp);
+    return c;
+  }
+
+  fila.appendChild(cifra("hoy", "actual"));
+  fila.appendChild(cifra("meta", "objetivo"));
+
+  var zona = el("div", "obbarra");
+  var linea = el("div", "linea");
+  barra = el("i");
+  linea.appendChild(barra);
+  var pie = el("div", "pie");
+  pieTxt = el("span");
+  pie.appendChild(pieTxt);
+  var mov = el("b");
+  var h = m.hist || [];
+  if (h.length > 1){
+    var d = (+h[h.length - 1].v) - (+h[0].v);
+    mov.textContent = (d >= 0 ? "+" : "") + nf(d) + " desde " + h[0].f.slice(5);
+  }
+  pie.appendChild(mov);
+  zona.appendChild(linea); zona.appendChild(pie);
+  fila.appendChild(zona);
+
+  var fe = el("div", "obfecha");
+  var inFe = el("input");
+  inFe.type = "date";
+  inFe.value = m.hasta || "";
+  inFe.addEventListener("change", function(){ m.hasta = inFe.value; guardar(); pintar(); });
+  fe.appendChild(inFe);
+  fila.appendChild(fe);
+
+  refrescar();
+  return fila;
+}
+
 function pintarFinanzas(l){
   camposMes = []; refrescosMes = [];
   var hoy = hoyISO();
@@ -967,7 +1117,7 @@ function pintar(){
   pintarMenu();
   var l = document.getElementById("lienzo");
   l.textContent = "";
-  l.className = "hoja-c" + (pestana === "finanzas" ? " ancha" : "");
+  l.className = "hoja-c" + (pestana === "finanzas" || pestana === "objetivos" ? " ancha" : "");
 
   if (pestana === "inicio"){
     pintarInicio(l);
@@ -975,6 +1125,8 @@ function pintar(){
     pintarAgenda(l);
   } else if (pestana === "finanzas"){
     pintarFinanzas(l);
+  } else if (pestana === "objetivos"){
+    pintarObjetivos(l);
   } else {
     ["meta", "pendiente", "texto"].forEach(function(t){
       l.appendChild(seccion(TIPOS[t], deProyecto(pestana, t), pestana, t));
