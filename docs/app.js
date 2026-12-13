@@ -520,7 +520,14 @@ document.addEventListener("visibilitychange", function(){
 document.getElementById("bMenu").addEventListener("click", function(){ abrirMenu(true); });
 document.getElementById("velo").addEventListener("click", function(){ abrirMenu(false); });
 
-cargar(); pintar();
+try {
+  cargar(); pintar();
+} catch (err) {
+  document.getElementById("lienzo").innerHTML =
+    '<div class="vacio">Algo falló al dibujar la app.<br><br>' +
+    'Cierra la app del todo y vuelve a abrirla. Si sigue igual, mándale esto a Claude:<br><br>' +
+    '<code style="font-size:11px">' + String(err && err.message) + '</code></div>';
+}
 if (urlNube()) bajar(); else aviso("solo en este aparato");
 if ("serviceWorker" in navigator){
   window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
