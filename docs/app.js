@@ -3,6 +3,15 @@
    de sincronización, también en la hoja de cálculo. Este archivo no lleva
    ni un dato real: el contenido entra por Importar. */
 
+/* La versión sale del ?v= con el que se pidió este archivo. Se muestra al
+   pie del menú: si Diego dice «veo la 14» ya sabemos que es caché y no un
+   error nuevo. */
+var VERSION = (function(){
+  var e = document.currentScript;
+  var m = e && e.src && e.src.match(/[?&]v=(\d+)/);
+  return m ? m[1] : "?";
+})();
+
 var CLAVE = "camino_v2";
 var CLAVE_URL = "camino_url_nube";
 var est = { proyectos: [], items: [], nombre: "", finanzas: {}, fijos: [] };
@@ -117,6 +126,10 @@ function pintarMenu(){
     a.addEventListener("click", function(){ abrirMenu(false); x[2](); });
     nav.appendChild(a);
   });
+
+  var pie = el("div", "versionpie", "versión " + VERSION);
+  pie.title = "Si esto no coincide con lo último, es caché: recarga con Cmd+Shift+R";
+  nav.appendChild(pie);
 
   var titulos = { inicio: "Inicio", agenda: "Agenda", finanzas: "Finanzas" };
   document.getElementById("btitulo").textContent =
