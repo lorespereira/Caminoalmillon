@@ -513,11 +513,24 @@ function partirSuma(expr){
 
 var desgloseActual = null;
 
+/* Cada línea del desglose es {m: monto u operación, d: descripción, dia: "14"}.
+   Se guarda en <clave>_d, al lado de <clave>_f que sigue siendo la fórmula
+   plana —para que escribir «+50» en la celda siga funcionando. */
+function lineasDe(obj, clave){
+  var det = obj[clave + "_d"];
+  var partes = partirSuma(obj[clave + "_f"] || (obj[clave] ? String(obj[clave]) : ""));
+  if (Array.isArray(det) && det.length === partes.length){
+    return det.map(function(x, n){
+      return { m: partes[n], d: x && x.d ? x.d : "", dia: x && x.dia ? x.dia : "" };
+    });
+  }
+  return partes.map(function(p){ return { m: p, d: "", dia: "" }; });
+}
+
 function abrirDesglose(obj, clave, etiqueta, alGuardar){
-  desgloseActual = { obj: obj, clave: clave, alGuardar: alGuardar, lineas: [] };
-  var base = obj[clave + "_f"] || (obj[clave] ? String(obj[clave]) : "");
-  desgloseActual.lineas = partirSuma(base);
-  if (!desgloseActual.lineas.length) desgloseActual.lineas = [""];
+  desgloseActual = { obj: obj, clave: clave, alGuardar: alGuardar,
+                     lineas: lineasDe(obj, clave) };
+  if (!desgloseActual.lineas.length) desgloseActual.lineas = [{ m: "", d: "", dia: "" }];
   document.getElementById("deTit").textContent = etiqueta;
   pintarDesglose();
   document.getElementById("dDesglose").showModal();
@@ -526,41 +539,54 @@ function abrirDesglose(obj, clave, etiqueta, alGuardar){
 function pintarDesglose(){
   var cont = document.getElementById("deLista");
   cont.textContent = "";
-  var total = 0, hayMala = false;
-  desgloseActual.lineas.forEach(function(txt, n){
+  desgloseActual.lineas.forEach(function(ln, n){
     var fila = el("div", "delinea");
     fila.appendChild(el("span", "i", String(n + 1)));
-    var inp = el("input");
-    inp.value = txt;
-    inp.inputMode = "text";
-    inp.placeholder = "0";
+
+    var dia = el("input", "dia");
+    dia.value = ln.dia || "";
+    dia.placeholder = "día";
+    dia.addEventListener("input", function(){ desgloseActual.lineas[n].dia = dia.value; });
+
+    var desc = el("input", "desc");
+    desc.value = ln.d || "";
+    desc.placeholder = "en qué fue";
+    desc.addEventListener("input", function(){ desgloseActual.lineas[n].d = desc.value; });
+
+    var monto = el("input", "monto");
+    monto.value = ln.m || "";
+    monto.placeholder = "0";
     var vale = el("span", "vale");
     function recalcular(){
-      try { var v = calcular(inp.value); vale.textContent = nf(v); vale.className = "vale"; }
+      try { vale.textContent = nf(calcular(monto.value)); vale.className = "vale"; }
       catch (e){ vale.textContent = "?"; vale.className = "vale mala"; }
     }
-    inp.addEventListener("input", function(){
-      desgloseActual.lineas[n] = inp.value;
-      recalcular(); sumarDesglose();
-    });
-    inp.addEventListener("keydown", function(ev){
-      if (ev.key === "Enter"){
-        ev.preventDefault();
-        desgloseActual.lineas.splice(n + 1, 0, "");
-        pintarDesglose();
-        var sig = cont.querySelectorAll("input")[n + 1];
-        if (sig) sig.focus();
-      }
+    monto.addEventListener("input", function(){
+      desgloseActual.lineas[n].m = monto.value; recalcular(); sumarDesglose();
     });
     recalcular();
+
+    [dia, desc, monto].forEach(function(campoX){
+      campoX.addEventListener("keydown", function(ev){
+        if (ev.key !== "Enter") return;
+        ev.preventDefault();
+        desgloseActual.lineas.splice(n + 1, 0, { m: "", d: "", dia: "" });
+        pintarDesglose();
+        var sigs = cont.querySelectorAll(".delinea");
+        if (sigs[n + 1]) sigs[n + 1].querySelector(".dia").focus();
+      });
+    });
+
     var x = el("button", null, "×");
     x.type = "button";
     x.addEventListener("click", function(){
       desgloseActual.lineas.splice(n, 1);
-      if (!desgloseActual.lineas.length) desgloseActual.lineas = [""];
+      if (!desgloseActual.lineas.length) desgloseActual.lineas = [{ m: "", d: "", dia: "" }];
       pintarDesglose(); sumarDesglose();
     });
-    fila.appendChild(inp); fila.appendChild(vale); fila.appendChild(x);
+
+    fila.appendChild(dia); fila.appendChild(desc);
+    fila.appendChild(monto); fila.appendChild(vale); fila.appendChild(x);
     cont.appendChild(fila);
   });
   sumarDesglose();
@@ -568,33 +594,39 @@ function pintarDesglose(){
 
 function sumarDesglose(){
   var total = 0;
-  desgloseActual.lineas.forEach(function(t){
-    try { total += calcular(t); } catch (e){}
+  desgloseActual.lineas.forEach(function(ln){
+    try { total += calcular(ln.m); } catch (e){}
   });
   document.getElementById("deTotal").textContent = "S/ " + nf(total);
   return total;
 }
 
 document.getElementById("deMas").addEventListener("click", function(){
-  desgloseActual.lineas.push("");
+  desgloseActual.lineas.push({ m: "", d: "", dia: "" });
   pintarDesglose();
-  var inputs = document.getElementById("deLista").querySelectorAll("input");
-  if (inputs.length) inputs[inputs.length - 1].focus();
+  var filas = document.getElementById("deLista").querySelectorAll(".delinea");
+  if (filas.length) filas[filas.length - 1].querySelector(".dia").focus();
 });
 
 document.getElementById("dDesglose").addEventListener("close", function(){
   if (this.returnValue !== "ok" || !desgloseActual) return;
-  var limpias = desgloseActual.lineas.map(function(t){ return String(t).trim(); })
-                                     .filter(function(t){ return t !== ""; });
+  var utiles = desgloseActual.lineas.filter(function(ln){ return String(ln.m).trim() !== ""; });
   var o = desgloseActual.obj, k = desgloseActual.clave;
-  if (!limpias.length){ o[k] = 0; delete o[k + "_f"]; }
-  else {
-    var expr = limpias.join("+").replace(/\+-/g, "-");
+  if (!utiles.length){
+    o[k] = 0; delete o[k + "_f"]; delete o[k + "_d"];
+  } else {
+    var expr = utiles.map(function(ln){ return String(ln.m).trim(); }).join("+").replace(/\+-/g, "-");
     var v;
     try { v = calcular(expr); } catch (e){ alert("Alguna línea no se entiende."); return; }
     o[k] = v;
-    if (limpias.length > 1 || /[+\-*/()]/.test(limpias[0].replace(/^-/, ""))) o[k + "_f"] = expr;
-    else delete o[k + "_f"];
+    var varias = utiles.length > 1 || /[+\-*/()]/.test(utiles[0].m.replace(/^-/, ""));
+    if (varias) o[k + "_f"] = expr; else delete o[k + "_f"];
+    var hayDetalle = utiles.some(function(ln){ return (ln.d || "").trim() || (ln.dia || "").trim(); });
+    if (hayDetalle){
+      o[k + "_d"] = utiles.map(function(ln){
+        return { d: (ln.d || "").trim(), dia: (ln.dia || "").trim() };
+      });
+    } else delete o[k + "_d"];
   }
   guardar();
   if (desgloseActual.alGuardar) desgloseActual.alGuardar();
@@ -935,6 +967,7 @@ function pintar(){
   pintarMenu();
   var l = document.getElementById("lienzo");
   l.textContent = "";
+  l.className = "hoja-c" + (pestana === "finanzas" ? " ancha" : "");
 
   if (pestana === "inicio"){
     pintarInicio(l);
