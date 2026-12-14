@@ -75,6 +75,70 @@
         border-radius:0 12px 12px 0; padding:13px 15px; margin:0 0 10px}
   .avisopro{font-size:0.8125rem; color:var(--tenue)}
   .avisovid b{flex:1 1 180px; min-width:0}
+  /* ── progreso ── */
+  .pnivel{background:linear-gradient(135deg,var(--marino),var(--tono));
+        border-radius:16px; padding:20px 22px; margin:0 0 14px; color:#fff;
+        display:grid; grid-template-columns:1fr auto; gap:4px 12px}
+  .pnlabel{font-size:0.8125rem; opacity:.75; letter-spacing:.06em; text-transform:uppercase}
+  .pnnombre{font-size:1.625rem; font-weight:600; line-height:1.15}
+  .pnxp{text-align:right; align-self:center}
+  .pnxp b{display:block; font-family:var(--num); font-size:1.75rem}
+  .pnxp span{font-size:0.75rem; opacity:.75}
+  .pnsig{grid-column:1/-1; font-size:0.875rem; opacity:.85; margin-top:2px}
+  .pbarra{grid-column:1/-1; height:9px; border-radius:9px; background:rgba(255,255,255,.22);
+        overflow:hidden; margin-top:10px}
+  .pbarra.chica{height:7px; background:var(--raya); margin-top:8px}
+  .pbarra-in{height:100%; border-radius:9px; background:#fff; transition:width .5s ease}
+  .pbarra-in.deuda{background:var(--listo)}
+  .pdos{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin:0 0 16px}
+  .pcaja{background:var(--hoja); border:1px solid var(--linea); border-radius:14px; padding:16px 18px}
+  .pctit{font-size:0.75rem; letter-spacing:.08em; text-transform:uppercase; color:var(--tenue)}
+  .pgrande{display:flex; align-items:baseline; gap:7px; margin:7px 0 2px}
+  .pgrande b{font-family:var(--num); font-size:2.125rem; line-height:1}
+  .pgrande.deuda b{font-size:1.75rem; color:var(--ambar)}
+  .pfuego{font-size:1.5rem; filter:grayscale(1); opacity:.5}
+  .pgrande.viva .pfuego{filter:none; opacity:1}
+  .pun{color:var(--tenue); font-size:0.9375rem}
+  .pcpie{display:block; font-size:0.8125rem; color:var(--tenue); margin-top:6px; line-height:1.4}
+  .pprest{background:var(--hoja); border:1px solid var(--linea); border-radius:12px;
+        padding:13px 16px; margin:0 0 9px}
+  .pprestalto{display:flex; align-items:baseline; gap:9px; flex-wrap:wrap}
+  .pprestalto b{flex:1 1 140px; min-width:0}
+  .pprestq{font-family:var(--num); font-size:0.8125rem; color:var(--tenue)}
+  .pprestm{font-family:var(--num); font-size:1rem; color:var(--ambar)}
+  .pmeta{background:var(--hoja); border:1px solid var(--linea); border-radius:12px;
+        padding:14px 16px; margin:0 0 9px}
+  .pmetalto{display:flex; align-items:baseline; gap:10px}
+  .pmetalto b{flex:1 1 auto; min-width:0}
+  .pmetapct{font-family:var(--num); font-size:1.125rem; color:var(--tono)}
+  .pmetapct.listo{color:var(--listo)}
+  .pgraf{margin:8px 0 2px}
+  .graf{width:100%; height:auto; display:block}
+  .gfarea{fill:var(--tono); fill-opacity:.17; stroke:none}
+  .gfbase{stroke:var(--raya); stroke-width:1.5}
+  .gfline{fill:none; stroke:var(--tono); stroke-width:4; stroke-linejoin:round;
+        stroke-linecap:round; vector-effect:non-scaling-stroke}
+  .gfpunt{fill:none; stroke:var(--tenue); stroke-width:2.5; stroke-dasharray:6 7;
+        vector-effect:non-scaling-stroke; opacity:.7}
+  .gfhoy{fill:var(--tono)}
+  .gfmeta{fill:var(--hoja); stroke:var(--listo); stroke-width:4}
+  .gfet{fill:var(--listo); font-size:17px; font-family:var(--ui); text-anchor:middle}
+  .phitos{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px}
+  .phito{display:flex; gap:12px; align-items:flex-start; background:var(--hoja);
+        border:1px solid var(--linea); border-radius:12px; padding:13px 15px; opacity:.72}
+  .phito.listo{opacity:1; border-color:var(--listo); background:var(--listo-claro)}
+  .phicono{font-size:1.375rem; filter:grayscale(1)}
+  .phito.listo .phicono{filter:none}
+  .phito b{display:block; font-size:0.9375rem}
+  .ppuntos{background:var(--hoja); border:1px solid var(--linea); border-radius:12px;
+        padding:6px 16px}
+  .ppuntos > div{display:flex; align-items:center; gap:10px; padding:10px 0;
+        border-bottom:1px solid var(--raya-suave)}
+  .ppuntos > div:last-child{border-bottom:0}
+  .ppuntos > div > span:first-child{flex:1 1 auto}
+  .ppcant{font-family:var(--num); font-size:0.8125rem; color:var(--tenue)}
+  .ppuntos b{font-family:var(--num); min-width:62px; text-align:right}
+  .pnota{font-size:0.8125rem; color:var(--tenue); line-height:1.5; margin:10px 2px 0}
   body{background:var(--fondo); color:var(--tinta); font-family:var(--ui);
        font-size:1.125rem; line-height:1.5; -webkit-text-size-adjust:100%;
        padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}

@@ -190,6 +190,7 @@ function pintarMenu(){
   entrada("agenda", "📅", "Agenda");
   entrada("finanzas", "💰", "Finanzas");
   entrada("objetivos", "📊", "Objetivos");
+  entrada("progreso", "🏆", "Progreso");
 
   nav.appendChild(el("div", "sep", "PROYECTOS"));
   est.proyectos.forEach(function(p){
@@ -290,6 +291,345 @@ function seccion(titulo, items, pid, tipo){
     items.forEach(function(i){ frag.appendChild(tarjetaItem(i)); });
   }
   return frag;
+}
+
+/* ───────── progreso ─────────
+ *
+ * Todo lo de acá se CALCULA del estado que ya existe. No hay un contador
+ * guardado que pueda desincronizarse ni inflarse: si Diego desmarca algo,
+ * los puntos bajan. Un marcador que miente deja de motivar en una semana.
+ *
+ * Y está pensado a propósito para premiar RESULTADO y no actividad: en
+ * noviembre hizo 23 videos para 1 correo, así que un sistema que diera
+ * puntos por "hice algo hoy" lo empujaría justo a lo que ya le sobra.
+ * Por eso cobrar y facturar valen mucho más que marcar una tarea.
+ */
+
+var PUNTOS = [
+  ["Pendiente hecha",                 5,  function(){ return hechasTotales(); }],
+  ["Video publicado",                15,  function(){ return videosPublicados(); }],
+  ["Reseña de Google",               30,  function(){ return valorMeta("resenas de google"); }],
+  ["Propuesta cerrada",              40,  function(){ return valorMeta("cerrar 7 de los 14"); }],
+  ["Cada S/ 1,000 facturado",        10,  function(){ return Math.floor(valorMeta("facturar") / 1000); }],
+  ["Cada S/ 1,000 cobrado",          15,  function(){ return Math.floor(valorMeta("cobrar") / 1000); }],
+  ["Cada cuota de deuda pagada",     25,  function(){ return cuotasPagadasEsteMes(); }]
+];
+
+var NIVELES = [
+  [0,     "Primer paso"],
+  [300,   "En marcha"],
+  [800,   "Tomando ritmo"],
+  [1600,  "Media cuesta"],
+  [2800,  "Viento a favor"],
+  [4500,  "A la vista"],
+  [7000,  "Última milla"],
+  [10000, "Millón"]
+];
+
+/* El mes de finanzas que vale para esto es el de HOY, no el que Diego esté
+   mirando en la pestaña: si está revisando marzo, su deuda no cambió. */
+function mesFinActual(){
+  var hoy = hoyISO().slice(0, 7);
+  if ((est.finanzas || {})[hoy]) return hoy;
+  var claves = Object.keys(est.finanzas || {}).sort();
+  return claves[claves.length - 1] || hoy;
+}
+
+function valorMeta(trozo){
+  var m = metasMedibles().filter(function(x){ return _plano(x.titulo).indexOf(trozo) > -1; })[0];
+  return m ? (+m.actual || 0) : 0;
+}
+function hechasTotales(){
+  return est.items.filter(function(i){ return i.tipo === "pendiente" && i.estado === "hecha"; }).length;
+}
+function videosPublicados(){
+  return est.items.filter(function(i){ return i.tipo === "video" && i.estado === "hecha"; }).length;
+}
+
+function totalPuntos(){
+  return PUNTOS.reduce(function(s, p){ return s + p[1] * (p[2]() || 0); }, 0);
+}
+function nivelDe(xp){
+  var i = 0;
+  for (var k = 0; k < NIVELES.length; k++) if (xp >= NIVELES[k][0]) i = k;
+  var sig = NIVELES[i + 1] || null;
+  return { n: i + 1, nombre: NIVELES[i][1], desde: NIVELES[i][0],
+           hasta: sig ? sig[0] : NIVELES[i][0], siguiente: sig ? sig[1] : null };
+}
+
+/* ── la deuda, sacada de las cuotas que Diego ya escribe ──
+ *
+ * Los préstamos llevan la cuota en el nombre: "Prestamo IBK (5/36)". De ahí
+ * salen las que faltan. OJO: un mismo préstamo puede aparecer dos veces en
+ * el mes —la cuota del mes y la puesta al día del anterior— y sumarlas
+ * infla la deuda. Se agrupa por nombre + total de cuotas y se queda la más
+ * avanzada, que es la que refleja dónde está de verdad.
+ */
+function deudaDeCuotas(){
+  var mes = (est.finanzas || {})[mesFinActual()] || [];
+  var vistos = {};
+  mes.forEach(function(b){
+    (b.gastos || []).forEach(function(g){
+      var m = String(g.t || "").match(/\((\d+)\s*\/\s*(\d+)\)/);
+      if (!m) return;
+      var va = +m[1], total = +m[2], monto = +g.c || 0;
+      if (!total || !monto || va > total) return;
+      var nombre = String(g.t).split("(")[0].trim();
+      var llave = nombre.toLowerCase() + "|" + total;
+      if (!vistos[llave] || vistos[llave].va < va){
+        vistos[llave] = { nombre: nombre, va: va, total: total, monto: monto };
+      }
+    });
+  });
+  var lista = Object.keys(vistos).map(function(k){ return vistos[k]; });
+  var falta = 0, pagado = 0;
+  lista.forEach(function(p){
+    falta += (p.total - p.va) * p.monto;
+    pagado += p.va * p.monto;
+  });
+  return { prestamos: lista.sort(function(a,b){ return (b.total-b.va)*b.monto - (a.total-a.va)*a.monto; }),
+           falta: falta, pagado: pagado, total: falta + pagado };
+}
+
+function cuotasPagadasEsteMes(){
+  var mes = (est.finanzas || {})[mesFinActual()] || [];
+  var n = 0;
+  mes.forEach(function(b){
+    (b.gastos || []).forEach(function(g){
+      if (/\(\d+\s*\/\s*\d+\)/.test(String(g.t || "")) && (+g.p || 0) > 0) n++;
+    });
+  });
+  return n;
+}
+
+/* ── racha ──
+ * Cuenta días seguidos con algo PUBLICADO o terminado, mirando hacia atrás
+ * desde hoy. Se permite que hoy todavía no haya nada: la racha de ayer
+ * sigue viva hasta que termine el día, si no el contador asustaría cada
+ * mañana al abrir.
+ */
+function diasConActividad(){
+  var d = {};
+  est.items.forEach(function(i){
+    if (i.hechoEl) d[i.hechoEl] = true;
+  });
+  return d;
+}
+function racha(){
+  var dias = diasConActividad();
+  var hoy = new Date(); hoy.setHours(0,0,0,0);
+  var cur = new Date(hoy.getTime());
+  if (!dias[iso(cur)]) cur.setDate(cur.getDate() - 1);   // hoy todavía cuenta
+  var n = 0;
+  while (dias[iso(cur)]){ n++; cur.setDate(cur.getDate() - 1); }
+  // la mejor racha histórica, para tener contra qué competir
+  var orden = Object.keys(dias).sort();
+  var mejor = 0, seg = 0, prev = null;
+  orden.forEach(function(f){
+    var x = new Date(f + "T00:00:00");
+    seg = (prev && (x - prev) === 86400000) ? seg + 1 : 1;
+    if (seg > mejor) mejor = seg;
+    prev = x;
+  });
+  return { hoy: n, mejor: Math.max(mejor, n) };
+}
+function iso(d){
+  return d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2);
+}
+
+/* ── hitos ── Umbrales reales, no medallas por abrir la app. */
+function hitos(){
+  var d = deudaDeCuotas();
+  return [
+    ["🎬", "Diez videos publicados",      videosPublicados(), 10],
+    ["⭐", "Diez reseñas de Google",       valorMeta("resenas de google"), 10],
+    ["🤝", "Cerrar tu primera propuesta",  valorMeta("cerrar 7 de los 14"), 1],
+    ["💵", "S/ 10,000 cobrados",           valorMeta("cobrar"), 10000],
+    ["🛍", "S/ 1,727 vendidos en Essenza", valorMeta("llegar a s/ 1,727 vendidos"), 1727],
+    ["🏦", "Bajar de S/ 150,000 de deuda", Math.max(0, 200000 - d.falta), 50000],
+    ["📈", "Facturar S/ 25,000 en un mes", valorMeta("facturar"), 25000],
+    ["⭐", "Cincuenta reseñas",            valorMeta("resenas de google"), 50],
+    ["🏦", "Bajar de S/ 100,000 de deuda", Math.max(0, 200000 - d.falta), 100000]
+  ].map(function(h){
+    return { icono: h[0], titulo: h[1], va: h[2], meta: h[3],
+             listo: h[2] >= h[3], pct: Math.min(100, Math.round(h[2] / h[3] * 100)) };
+  });
+}
+
+/* ── el gráfico que llega a un punto ──
+ * Línea con el historial real y, al final, el punto de la meta. Si no hay
+ * historial todavía se dibuja igual: del punto de partida al de hoy.
+ */
+function grafico(m){
+  var obj = +m.objetivo || 0;
+  var hist = (m.hist || []).slice(-24);
+  var puntos = hist.map(function(h){ return +h.v || 0; });
+  if (!puntos.length) puntos = [+m.desde || 0, +m.actual || 0];
+  if (puntos[puntos.length - 1] !== (+m.actual || 0)) puntos.push(+m.actual || 0);
+  if (puntos.length === 1) puntos = [+m.desde || 0, puntos[0]];
+
+  /* Proporción fija y escalado uniforme. Con preserveAspectRatio="none" el
+     SVG se estiraba a lo ancho y el punto de la meta salía ovalado. */
+  var W = 600, H = 104, P = 16;
+  var tope = Math.max(obj, Math.max.apply(null, puntos)) || 1;
+  var n = puntos.length;
+  var finLinea = W * 0.70;          // el tramo final queda para la meta
+  var x = function(i){ return P + (n === 1 ? 0 : (i / (n - 1)) * (finLinea - P)); };
+  var y = function(v){ return H - P - (v / tope) * (H - P * 2); };
+
+  var d = puntos.map(function(v, i){
+    return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); }).join(" ");
+  var xf = x(n - 1), yf = y(puntos[n - 1]), xm = W - P - 8, ym = y(obj);
+
+  var s = '<svg class="graf" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
+  s += '<line class="gfbase" x1="' + P + '" y1="' + (H - P) + '" x2="' + (W - P) + '" y2="' + (H - P) + '"/>';
+  s += '<path class="gfarea" d="' + d + ' L' + xf.toFixed(1) + ' ' + (H - P) +
+       ' L' + P + ' ' + (H - P) + ' Z"/>';
+  s += '<path class="gfline" d="' + d + '"/>';
+  s += '<path class="gfpunt" d="M' + xf.toFixed(1) + ' ' + yf.toFixed(1) +
+       ' L' + xm + ' ' + ym.toFixed(1) + '"/>';
+  s += '<circle class="gfhoy" cx="' + xf.toFixed(1) + '" cy="' + yf.toFixed(1) + '" r="7"/>';
+  s += '<circle class="gfmeta" cx="' + xm + '" cy="' + ym.toFixed(1) + '" r="10"/>';
+  /* La etiqueta va encima del punto, salvo cuando el punto está tan arriba
+     que no cabe: ahí se pone debajo en vez de salirse del dibujo. */
+  var yet = ym - 17 < 14 ? ym + 26 : ym - 17;
+  s += '<text class="gfet" x="' + xm + '" y="' + yet.toFixed(1) + '">meta</text>';
+  s += '</svg>';
+  return s;
+}
+
+
+
+function pintarProgreso(l){
+  var xp = totalPuntos(), niv = nivelDe(xp), r = racha(), d = deudaDeCuotas();
+
+  /* ── nivel ── */
+  var cab = el("div", "pnivel");
+  var izq = el("div");
+  izq.appendChild(el("div", "pnlabel", "Nivel " + niv.n));
+  izq.appendChild(el("div", "pnnombre", niv.nombre));
+  cab.appendChild(izq);
+  var der = el("div", "pnxp");
+  der.appendChild(el("b", null, nf(xp)));
+  der.appendChild(el("span", null, "puntos"));
+  cab.appendChild(der);
+  if (niv.siguiente){
+    var falta = niv.hasta - xp;
+    var pct = Math.min(100, Math.round((xp - niv.desde) / (niv.hasta - niv.desde) * 100));
+    var ba = el("div", "pbarra");
+    var re = el("div", "pbarra-in"); re.style.width = pct + "%";
+    ba.appendChild(re); cab.appendChild(ba);
+    cab.appendChild(el("div", "pnsig", "Faltan " + nf(falta) + " para «" + niv.siguiente + "»"));
+  } else {
+    cab.appendChild(el("div", "pnsig", "Llegaste al último nivel."));
+  }
+  l.appendChild(cab);
+
+  /* ── racha y deuda, lado a lado ── */
+  var fila = el("div", "pdos");
+
+  var cr = el("div", "pcaja");
+  cr.appendChild(el("div", "pctit", "Racha"));
+  var rn = el("div", "pgrande" + (r.hoy ? " viva" : ""));
+  rn.appendChild(el("span", "pfuego", r.hoy ? "🔥" : "🌑"));
+  rn.appendChild(el("b", null, String(r.hoy)));
+  rn.appendChild(el("span", "pun", r.hoy === 1 ? "día" : "días"));
+  cr.appendChild(rn);
+  cr.appendChild(el("div", "pcpie", r.hoy >= r.mejor && r.hoy > 0
+    ? "Es tu mejor racha. No la rompas."
+    : "Tu mejor racha: " + r.mejor + (r.mejor === 1 ? " día" : " días")));
+  fila.appendChild(cr);
+
+  var cd = el("div", "pcaja");
+  cd.appendChild(el("div", "pctit", "Lo que debes"));
+  var dn = el("div", "pgrande deuda");
+  dn.appendChild(el("b", null, "S/ " + nf(Math.round(d.falta))));
+  cd.appendChild(dn);
+  if (d.total){
+    var pd = Math.round(d.pagado / d.total * 100);
+    var bd = el("div", "pbarra");
+    var bi = el("div", "pbarra-in deuda"); bi.style.width = pd + "%";
+    bd.appendChild(bi); cd.appendChild(bd);
+    cd.appendChild(el("div", "pcpie", "Ya pagaste S/ " + nf(Math.round(d.pagado)) +
+      " de S/ " + nf(Math.round(d.total)) + " · " + pd + "%"));
+  } else {
+    cd.appendChild(el("div", "pcpie", "Escribe las cuotas como (5/36) en Finanzas y aparece acá."));
+  }
+  fila.appendChild(cd);
+  l.appendChild(fila);
+
+  /* ── los préstamos, uno por uno ── */
+  if (d.prestamos.length){
+    l.appendChild(el("h2", null, "Préstamo por préstamo"));
+    d.prestamos.forEach(function(p){
+      var f = el("div", "pprest");
+      var ar = el("div", "pprestalto");
+      ar.appendChild(el("b", null, p.nombre));
+      ar.appendChild(el("span", "pprestq", p.va + " de " + p.total));
+      ar.appendChild(el("span", "pprestm", "S/ " + nf((p.total - p.va) * p.monto)));
+      f.appendChild(ar);
+      var b = el("div", "pbarra chica");
+      var i = el("div", "pbarra-in deuda"); i.style.width = Math.round(p.va / p.total * 100) + "%";
+      b.appendChild(i); f.appendChild(b);
+      f.appendChild(el("div", "pcpie", "Faltan " + (p.total - p.va) +
+        " cuotas de S/ " + nf(p.monto)));
+      l.appendChild(f);
+    });
+  }
+
+  /* ── los gráficos que llegan a un punto ── */
+  var conObjetivo = metasMedibles().filter(function(m){ return +m.objetivo; });
+  if (conObjetivo.length){
+    l.appendChild(el("h2", null, "Camino de cada meta"));
+    conObjetivo.forEach(function(m){
+      var c = el("div", "pmeta");
+      var ar = el("div", "pmetalto");
+      ar.appendChild(el("b", null, m.titulo));
+      var pc = Math.min(100, Math.round((+m.actual || 0) / (+m.objetivo) * 100));
+      ar.appendChild(el("span", "pmetapct" + (pc >= 100 ? " listo" : ""), pc + "%"));
+      c.appendChild(ar);
+      var g = document.createElement("div");
+      g.className = "pgraf";
+      g.innerHTML = grafico(m);
+      c.appendChild(g);
+      c.appendChild(el("div", "pcpie", "Vas en " + nf(+m.actual || 0) +
+        " · la meta es " + nf(+m.objetivo) +
+        (pc >= 100 ? " · cumplida" : " · faltan " + nf(+m.objetivo - (+m.actual || 0)))));
+      l.appendChild(c);
+    });
+  }
+
+  /* ── hitos ── */
+  l.appendChild(el("h2", null, "Hitos"));
+  var g = el("div", "phitos");
+  hitos().forEach(function(h){
+    var c = el("div", "phito" + (h.listo ? " listo" : ""));
+    c.appendChild(el("span", "phicono", h.icono));
+    var t = el("div");
+    t.appendChild(el("b", null, h.titulo));
+    t.appendChild(el("span", "pcpie", h.listo ? "Conseguido" : h.pct + "% · faltan " +
+      nf(Math.max(0, h.meta - h.va))));
+    c.appendChild(t);
+    g.appendChild(c);
+  });
+  l.appendChild(g);
+
+  /* ── de dónde salen los puntos ── */
+  l.appendChild(el("h2", null, "De dónde salen tus puntos"));
+  var tb = el("div", "ppuntos");
+  PUNTOS.forEach(function(p){
+    var n = p[2]() || 0;
+    if (!n) return;
+    var f = el("div");
+    f.appendChild(el("span", null, p[0]));
+    f.appendChild(el("span", "ppcant", "×" + nf(n)));
+    f.appendChild(el("b", null, nf(n * p[1])));
+    tb.appendChild(f);
+  });
+  l.appendChild(tb);
+  l.appendChild(el("p", "pnota", "Los puntos se calculan de tus datos reales cada vez que abres. " +
+    "Nada se guarda aparte: si desmarcas algo, bajan. Cobrar y facturar valen más que marcar " +
+    "una tarea a propósito — producir nunca fue tu problema."));
 }
 
 /* ───────── cola de videos ───────── */
@@ -1457,6 +1797,8 @@ function pintar(){
     pintarFinanzas(l);
   } else if (pestana === "objetivos"){
     pintarObjetivos(l);
+  } else if (pestana === "progreso"){
+    pintarProgreso(l);
   } else {
     /* Los videos van primero: es lo que Diego abre a mirar cada mañana.
        Si no hay ninguno en ese proyecto, la sección ni aparece. */
