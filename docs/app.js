@@ -825,8 +825,20 @@ var FUENTE_METAS = [
   ["cerrar 7 de los 14", "clinica", "propuestas_cerradas"],
   ["llegar a s/ 1,727 vendidos", "essenza", "vendido"],
   ["gift cards", "clinica", "giftcards"],
-  ["plan sonrisa", "clinica", "membresias"]
+  ["plan sonrisa", "clinica", "membresias"],
+  /* Mes Cero llega anidado: su puente devuelve visitas y buscador por
+     separado, por eso el campo lleva punto. Y es visitas_mes y no nada
+     de Search Console a propósito: Search Console solo ve las búsquedas
+     de Google, y el tráfico de Mes Cero viene del enlace de TikTok. */
+  ["compuerta", "mescero", "visitas.visitas_mes"]
 ];
+
+/* Saca un campo que puede venir anidado: "visitas.visitas_mes". */
+function _campoHondo(obj, ruta){
+  var partes = ruta.split(".");
+  for (var i = 0; i < partes.length && obj != null; i++) obj = obj[partes[i]];
+  return obj;
+}
 
 function _plano(x){
   return String(x || "").toLowerCase()
@@ -866,7 +878,7 @@ function actualizarMetas(boton){
             if (m.base_propuestas == null) m.base_propuestas = b2;
             v = Math.max(0, b2 - (+origen.propuestas_sin_respuesta || 0));
           } else {
-            v = +origen[f[2]];
+            v = +_campoHondo(origen, f[2]);
           }
           if (v == null || isNaN(v)) return;
           if (Math.abs((+m.actual || 0) - v) < 0.005) return;
