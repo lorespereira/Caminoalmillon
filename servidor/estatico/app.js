@@ -13,6 +13,18 @@ var VERSION = (function(){
 })();
 
 var CLAVE = "camino_v2";
+var CLAVE_ESCALA = "camino_escala";
+
+/* El tamaño de letra se guarda en ESTE aparato y no en el servidor: lo que
+   se lee bien en la pantalla del teléfono no es lo mismo que en la Mac. */
+function escalaGuardada(){
+  try { return parseFloat(localStorage.getItem(CLAVE_ESCALA)) || 1; } catch(e){ return 1; }
+}
+function ponerEscala(v){
+  document.documentElement.style.setProperty("--escala", v);
+  try { localStorage.setItem(CLAVE_ESCALA, v); } catch(e){}
+}
+ponerEscala(escalaGuardada());
 var est = { proyectos: [], items: [], nombre: "", finanzas: {}, fijos: [] };
 var pestana = "inicio";
 
@@ -202,7 +214,8 @@ function pintarMenu(){
   /* Se fue "Sincronizar": los datos viven en el servidor y viajan solos.
      "Respaldar" se queda — un archivo propio en la mano vale, aunque la
      base ya tenga copia. */
-  [["⬇", "Importar", abrirImportar], ["💾", "Respaldar", abrirRespaldo],
+  [["🔠", "Tamaño de letra", abrirEscala],
+   ["⬇", "Importar", abrirImportar], ["💾", "Respaldar", abrirRespaldo],
    ["🚪", "Salir", function(){ location.href = "/salir"; }]].forEach(function(x){
     var a = el("a", "tenue");
     a.appendChild(el("span", "ico", x[0]));
@@ -1404,6 +1417,24 @@ function copiar(texto, boton){
 }
 
 /* ───────── pie ───────── */
+function abrirEscala(){
+  var actual = escalaGuardada();
+  var opciones = [["Normal", 1], ["Grande", 1.15], ["Más grande", 1.3]];
+  var cuerpo = document.getElementById("eOpciones");
+  cuerpo.innerHTML = "";
+  opciones.forEach(function(o){
+    var b = el("button", "escalaop" + (Math.abs(actual - o[1]) < 0.01 ? " puesta" : ""), o[0]);
+    b.type = "button";
+    b.style.fontSize = (o[1] * 17) + "px";
+    b.addEventListener("click", function(){
+      ponerEscala(o[1]);
+      abrirEscala();          // se repinta para mover la marca de cuál está puesto
+    });
+    cuerpo.appendChild(b);
+  });
+  if (!document.getElementById("dEscala").open) document.getElementById("dEscala").showModal();
+}
+
 function abrirImportar(){
   document.getElementById("tTit").textContent = "Importar";
   document.getElementById("tAyuda").textContent =

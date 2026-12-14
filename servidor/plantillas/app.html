@@ -14,6 +14,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <style>
   :root{
+    /* Todo el texto está en rem y cuelga de acá: subir --escala
+       agranda la interfaz entera sin tocar una sola regla. El menú
+       deja elegir entre 1, 1.15 y 1.3. */
+    --escala:1;
     --fondo:#F6F5F2; --hoja:#FFFFFF; --tinta:#1B1D22; --tenue:#6A6E78;
     --raya:#E2E1DC; --raya-suave:#EFEEEA; --linea:#DAD8D2; --linea-f:#C3C0B8; --cebra:#FAFAF8;
     --tono:#39418C; --tono-claro:#E8E9F4; --marino:#1B2A5B;
@@ -33,17 +37,24 @@
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0}
+  /* Cada rem sale de acá. Es el único sitio donde hay un px de tipografía. */
+  html{font-size:calc(16px * var(--escala))}
+  .escalas{display:flex; flex-direction:column; gap:8px; margin:14px 0 4px}
+  .escalaop{padding:13px 16px; border:1.5px solid var(--linea); border-radius:11px;
+            background:var(--hoja); color:var(--tinta); font-family:var(--ui);
+            text-align:left; cursor:pointer}
+  .escalaop.puesta{border-color:var(--tono); background:var(--tono-claro)}
   body{background:var(--fondo); color:var(--tinta); font-family:var(--ui);
-       font-size:16px; line-height:1.5; -webkit-text-size-adjust:100%;
+       font-size:1.125rem; line-height:1.5; -webkit-text-size-adjust:100%;
        padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
 
   /* ── barra superior (solo en pantalla angosta) ── */
   .barra{position:sticky; top:0; z-index:30; display:flex; align-items:center; gap:12px;
          background:var(--marino); color:#fff; padding:env(safe-area-inset-top) 14px 0;
          height:calc(54px + env(safe-area-inset-top))}
-  .hamb{background:transparent; border:0; color:#fff; font-size:22px; line-height:1;
+  .hamb{background:transparent; border:0; color:#fff; font-size:1.5rem; line-height:1;
         padding:6px 4px; cursor:pointer}
-  .btitulo{font-size:16px; font-weight:600}
+  .btitulo{font-size:1.125rem; font-weight:600}
 
   /* ── menú lateral ── */
   .menu{position:fixed; top:0; left:0; bottom:0; width:238px; z-index:40;
@@ -58,22 +69,22 @@
   .menu .marca{display:flex; align-items:center; gap:11px; padding:18px 16px 16px}
   .menu .marca .moneda{flex:none; width:38px; height:38px; border-radius:50%;
       background:#F2C57C; color:var(--marino); display:flex; align-items:center;
-      justify-content:center; font-family:Georgia,serif; font-weight:700; font-size:17px}
-  .menu .marca b{display:block; color:#fff; font-size:16px; font-weight:700; line-height:1.1}
-  .menu .marca span{display:block; font-size:12px; color:#8E97C0}
+      justify-content:center; font-family:Georgia,serif; font-weight:700; font-size:1.1875rem}
+  .menu .marca b{display:block; color:#fff; font-size:1.125rem; font-weight:700; line-height:1.1}
+  .menu .marca span{display:block; font-size:0.875rem; color:#8E97C0}
 
   .menu nav{display:flex; flex-direction:column; padding:0 10px; gap:2px}
-  .menu .sep{font-family:var(--num); font-size:9.5px; font-weight:700; letter-spacing:.16em;
+  .menu .sep{font-family:var(--num); font-size:0.7188rem; font-weight:700; letter-spacing:.16em;
              color:#6B74A0; padding:16px 8px 6px}
   .menu a{display:flex; align-items:center; gap:11px; padding:10px 10px; border-radius:7px;
-          color:#C9CEE6; text-decoration:none; font-size:14.5px; font-weight:500; cursor:pointer}
+          color:#C9CEE6; text-decoration:none; font-size:1.0312rem; font-weight:500; cursor:pointer}
   .menu a:hover{background:rgba(255,255,255,.07); color:#fff}
   .menu a.viva{background:var(--tono); color:#fff; font-weight:600}
   .menu a .ico{flex:none; width:20px; text-align:center}
-  .menu a .cuenta{margin-left:auto; font-family:var(--num); font-size:11px; font-weight:700;
+  .menu a .cuenta{margin-left:auto; font-family:var(--num); font-size:0.8125rem; font-weight:700;
                   opacity:.7}
-  .menu a.tenue{color:#8E97C0; font-size:13.5px}
-  .menu .versionpie{font-family:var(--num); font-size:9.5px; color:#5B6490;
+  .menu a.tenue{color:#8E97C0; font-size:0.9688rem}
+  .menu .versionpie{font-family:var(--num); font-size:0.7188rem; color:#5B6490;
                     padding:18px 10px 4px; letter-spacing:.08em}
 
   .principal{min-height:100vh}
@@ -89,42 +100,42 @@
   .saludo h1{font-size:clamp(25px,6vw,32px); font-weight:700; letter-spacing:-.025em; margin:0}
   /* Ojo: NO llamar a esto .dia — esa clase ya es la celda del calendario, que
      lleva aspect-ratio:1 y estiraba este texto a 648px de alto. */
-  .saludo .fechahoy{font-family:var(--num); font-size:11px; font-weight:700; letter-spacing:.13em;
+  .saludo .fechahoy{font-family:var(--num); font-size:0.8125rem; font-weight:700; letter-spacing:.13em;
                text-transform:uppercase; color:var(--tono); margin-bottom:5px}
-  .saludo .frase{color:var(--tenue); font-size:15px; margin:7px 0 0}
+  .saludo .frase{color:var(--tenue); font-size:1.0625rem; margin:7px 0 0}
 
   .resumen{display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin:22px 0 4px}
   .resumen div{background:var(--hoja); border:1px solid var(--raya); border-radius:6px;
                padding:12px 10px; text-align:center}
-  .resumen .n{font-family:var(--num); font-size:21px; font-weight:700; display:block}
-  .resumen .e{font-size:11px; color:var(--tenue)}
+  .resumen .n{font-family:var(--num); font-size:1.4375rem; font-weight:700; display:block}
+  .resumen .e{font-size:0.8125rem; color:var(--tenue)}
 
   /* ── cabecera y pestañas ── */
   .tope{position:sticky; top:0; z-index:5; background:var(--fondo);
         padding-top:env(safe-area-inset-top); border-bottom:1px solid var(--raya)}
   .tope .dentro{max-width:680px; margin:0 auto; padding:14px 16px 0}
-  .fecha{font-family:var(--num); font-size:10.5px; font-weight:700; letter-spacing:.14em;
+  .fecha{font-family:var(--num); font-size:0.7812rem; font-weight:700; letter-spacing:.14em;
          text-transform:uppercase; color:var(--tono)}
-  h1{font-size:22px; font-weight:700; letter-spacing:-.02em; margin:2px 0 11px}
+  h1{font-size:1.5rem; font-weight:700; letter-spacing:-.02em; margin:2px 0 11px}
   .pestanas{display:flex; gap:7px; overflow-x:auto; padding:0 16px 11px;
             max-width:680px; margin:0 auto; scrollbar-width:none}
   .pestanas::-webkit-scrollbar{display:none}
   .pestanas button{flex:none; border:1px solid var(--raya); background:var(--hoja);
-      color:var(--tenue); font-family:var(--ui); font-size:13.5px; font-weight:600;
+      color:var(--tenue); font-family:var(--ui); font-size:0.9688rem; font-weight:600;
       padding:8px 13px; border-radius:20px; cursor:pointer; white-space:nowrap}
   .pestanas button.viva{background:var(--tono); border-color:var(--tono); color:#fff}
-  .pestanas button .n{font-family:var(--num); font-size:11px; opacity:.75; margin-left:5px}
+  .pestanas button .n{font-family:var(--num); font-size:0.8125rem; opacity:.75; margin-left:5px}
 
   .hoja-c{max-width:680px; margin:0 auto; padding:18px 16px 70px}
   /* Una hoja de cálculo en 680px es una hoja de cálculo ilegible. */
   .hoja-c.ancha{max-width:1320px}
 
-  h2{font-family:var(--num); font-size:10.5px; font-weight:700; letter-spacing:.14em;
+  h2{font-family:var(--num); font-size:0.7812rem; font-weight:700; letter-spacing:.14em;
      text-transform:uppercase; color:var(--tenue); margin:26px 0 9px;
      display:flex; align-items:center; gap:9px}
   h2:first-child{margin-top:4px}
   h2 .mas{margin-left:auto; border:1px solid var(--raya); background:transparent;
-          color:var(--tono); font-family:var(--num); font-size:11px; font-weight:700;
+          color:var(--tono); font-family:var(--num); font-size:0.8125rem; font-weight:700;
           padding:5px 9px; border-radius:4px; cursor:pointer}
 
   .tarjeta{background:var(--hoja); border:1px solid var(--raya); border-radius:6px;
@@ -133,58 +144,58 @@
   .tarjeta .marca{flex:none; width:22px; height:22px; margin-top:1px; border-radius:4px;
       border:1.5px solid var(--raya); background:transparent; cursor:pointer; padding:0;
       display:flex; align-items:center; justify-content:center; color:#fff;
-      font-family:var(--num); font-size:13px; font-weight:700; line-height:1}
+      font-family:var(--num); font-size:0.9375rem; font-weight:700; line-height:1}
   .tarjeta.hecha .marca{background:var(--listo); border-color:var(--listo)}
   .tarjeta .cuerpo{flex:1; min-width:0}
-  .tarjeta .tit{font-size:15.5px; font-weight:600; line-height:1.35; overflow-wrap:anywhere;
+  .tarjeta .tit{font-size:1.0938rem; font-weight:600; line-height:1.35; overflow-wrap:anywhere;
                 border-radius:3px; padding:1px 3px; margin:-1px -3px}
   .tarjeta.hecha .tit{text-decoration:line-through}
-  .tarjeta .sub{font-size:13px; color:var(--tenue); margin-top:3px; overflow-wrap:anywhere;
+  .tarjeta .sub{font-size:0.9375rem; color:var(--tenue); margin-top:3px; overflow-wrap:anywhere;
                 white-space:pre-wrap; border-radius:3px; padding:1px 3px; margin-left:-3px}
-  .tarjeta .proy{font-size:12px; color:var(--tenue); margin-top:5px}
+  .tarjeta .proy{font-size:0.875rem; color:var(--tenue); margin-top:5px}
   .tit:focus, .sub:focus{outline:2px solid var(--tono); outline-offset:0}
   .tarjeta .x{flex:none; background:transparent; border:0; color:var(--raya); cursor:pointer;
-              font-family:var(--num); font-size:17px; font-weight:700; padding:2px 5px; line-height:1.1}
+              font-family:var(--num); font-size:1.1875rem; font-weight:700; padding:2px 5px; line-height:1.1}
   .tarjeta .x:active{color:var(--ambar)}
 
   .tarjeta.meta{border-left:3px solid var(--tono)}
   .tarjeta.texto{display:block}
-  .tarjeta.texto .tit{font-size:14.5px; margin-bottom:8px}
-  .tarjeta.texto pre{white-space:pre-wrap; font-family:var(--num); font-size:12.5px;
+  .tarjeta.texto .tit{font-size:1.0312rem; margin-bottom:8px}
+  .tarjeta.texto pre{white-space:pre-wrap; font-family:var(--num); font-size:0.9062rem;
       line-height:1.6; background:var(--fondo); border:1px solid var(--raya-suave);
       border-radius:4px; padding:11px 12px; margin:0; overflow-wrap:anywhere;
       max-height:260px; overflow-y:auto}
   .tarjeta.texto .pie2{display:flex; gap:8px; margin-top:9px}
   .tarjeta.texto button{border:1px solid var(--raya); background:transparent; color:var(--tono);
-      font-family:var(--num); font-size:11px; font-weight:700; padding:8px 12px;
+      font-family:var(--num); font-size:0.8125rem; font-weight:700; padding:8px 12px;
       border-radius:4px; cursor:pointer; min-height:38px}
   .tarjeta.texto button.ok{background:var(--listo); border-color:var(--listo); color:#fff}
 
   .hoy1{background:var(--hoja); border:1px solid var(--raya); border-top:3px solid var(--ambar);
         border-radius:6px; padding:19px; margin-bottom:14px}
-  .hoy1 .et{font-family:var(--num); font-size:10px; font-weight:700; letter-spacing:.13em;
+  .hoy1 .et{font-family:var(--num); font-size:0.75rem; font-weight:700; letter-spacing:.13em;
             text-transform:uppercase; color:var(--ambar); margin-bottom:8px}
-  .hoy1 .t{font-size:20px; font-weight:600; line-height:1.3; letter-spacing:-.01em}
-  .hoy1 .n{font-size:13.5px; color:var(--tenue); margin-top:6px; white-space:pre-wrap}
-  .hoy1 .p{font-size:13px; color:var(--tenue); margin-top:9px}
+  .hoy1 .t{font-size:1.375rem; font-weight:600; line-height:1.3; letter-spacing:-.01em}
+  .hoy1 .n{font-size:0.9688rem; color:var(--tenue); margin-top:6px; white-space:pre-wrap}
+  .hoy1 .p{font-size:0.9375rem; color:var(--tenue); margin-top:9px}
   .hoy1 .b{display:block; width:100%; margin-top:15px; padding:14px; border:0; border-radius:6px;
-           background:var(--tono); color:#fff; font-family:var(--ui); font-size:16px;
+           background:var(--tono); color:#fff; font-family:var(--ui); font-size:1.125rem;
            font-weight:600; cursor:pointer}
 
   .avance{display:flex; align-items:center; gap:11px; font-family:var(--num);
-          font-size:11px; font-weight:700; color:var(--tenue); margin:14px 0 4px}
+          font-size:0.8125rem; font-weight:700; color:var(--tenue); margin:14px 0 4px}
   .barra{flex:1; height:6px; background:var(--raya); border-radius:3px; overflow:hidden}
   .barra i{display:block; height:100%; background:var(--listo); width:0; transition:width .3s}
-  .nube{font-family:var(--num); font-size:11px; color:var(--tenue); margin:6px 0 0}
+  .nube{font-family:var(--num); font-size:0.8125rem; color:var(--tenue); margin:6px 0 0}
   .nube.mal{color:var(--ambar)}
 
   /* ── calendario ── */
   .mescab{display:flex; align-items:center; gap:10px; margin-bottom:14px}
-  .mescab .nom{flex:1; text-align:center; font-size:17px; font-weight:700; text-transform:capitalize}
+  .mescab .nom{flex:1; text-align:center; font-size:1.1875rem; font-weight:700; text-transform:capitalize}
   .mescab button{border:1px solid var(--raya); background:var(--hoja); color:var(--tinta);
-      font-family:var(--num); font-size:15px; font-weight:700; width:40px; height:40px;
+      font-family:var(--num); font-size:1.0625rem; font-weight:700; width:40px; height:40px;
       border-radius:6px; cursor:pointer}
-  .mescab .hoyb{width:auto; padding:0 12px; font-size:11px; color:var(--tono)}
+  .mescab .hoyb{width:auto; padding:0 12px; font-size:0.8125rem; color:var(--tono)}
   .mescab .traer{border-color:var(--tono); background:var(--tono-claro)}
   .mescab .traer:disabled{opacity:.5; cursor:default}
 
@@ -192,7 +203,7 @@
   .mes{min-width:620px}
   .mes .cabsem{display:grid; grid-template-columns:repeat(7,1fr); background:var(--raya-suave)}
   .mes .cabsem div{padding:7px 0; text-align:center; font-family:var(--num);
-                   font-size:9.5px; font-weight:700; letter-spacing:.1em;
+                   font-size:0.7188rem; font-weight:700; letter-spacing:.1em;
                    text-transform:uppercase; color:var(--tenue)}
   .mes .semana{display:grid; grid-template-columns:repeat(7,1fr)}
   .celda{min-height:96px; border-top:1px solid var(--raya); border-right:1px solid var(--raya);
@@ -203,22 +214,22 @@
   .celda.fuera{background:var(--raya-suave); cursor:default}
   .celda.hoy{background:var(--ambar-claro)}
   .celda.viva{box-shadow:inset 0 0 0 2px var(--tono)}
-  .celda .num{font-family:var(--num); font-size:11.5px; font-weight:700; color:var(--tenue)}
+  .celda .num{font-family:var(--num); font-size:0.8438rem; font-weight:700; color:var(--tenue)}
   .celda.hoy .num{color:var(--ambar)}
-  .chip{display:block; font-size:10.5px; line-height:1.35; padding:3px 5px; border-radius:3px;
+  .chip{display:block; font-size:0.7812rem; line-height:1.35; padding:3px 5px; border-radius:3px;
         white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
         border-left:3px solid currentColor}
   .chip.listo{opacity:.45; text-decoration:line-through}
   .chip .h{opacity:.65}
-  .masdia{font-family:var(--num); font-size:9.5px; color:var(--tenue); padding-left:4px}
+  .masdia{font-family:var(--num); font-size:0.7188rem; color:var(--tenue); padding-left:4px}
 
-  .diasel{font-family:var(--num); font-size:10.5px; font-weight:700; letter-spacing:.12em;
+  .diasel{font-family:var(--num); font-size:0.7812rem; font-weight:700; letter-spacing:.12em;
           text-transform:uppercase; color:var(--tenue); margin:24px 0 9px;
           display:flex; align-items:center; gap:9px}
   .diasel .mas{margin-left:auto; border:1px solid var(--raya); background:transparent;
-               color:var(--tono); font-family:var(--num); font-size:11px; font-weight:700;
+               color:var(--tono); font-family:var(--num); font-size:0.8125rem; font-weight:700;
                padding:5px 9px; border-radius:4px; cursor:pointer}
-  .tarjeta .cuando{font-family:var(--num); font-size:11px; color:var(--tono); margin-top:5px}
+  .tarjeta .cuando{font-family:var(--num); font-size:0.8125rem; color:var(--tono); margin-top:5px}
 
   /* ── finanzas: que se lea como una hoja de cálculo ── */
   /* Ojo: NO llamar a esto .cuenta — esa clase ya la usan los contadores del
@@ -226,24 +237,24 @@
   .ctabox{background:var(--hoja); border:1px solid var(--linea-f); border-radius:7px;
           margin-bottom:16px; overflow:hidden; box-shadow:0 1px 2px rgba(0,0,0,.04)}
   .ctabox > h3{margin:0; padding:14px 17px; background:var(--marino); color:#fff;
-               font-size:16px; font-weight:700; display:flex; align-items:center; gap:10px}
+               font-size:1.125rem; font-weight:700; display:flex; align-items:center; gap:10px}
   .ctabox > h3 .x{margin-left:auto; background:transparent; border:0; color:#8E97C0;
-                  cursor:pointer; font-family:var(--num); font-size:15px}
-  .ctabox > h3 .pct{font-family:var(--num); font-size:11px; font-weight:700;
+                  cursor:pointer; font-family:var(--num); font-size:1.0625rem}
+  .ctabox > h3 .pct{font-family:var(--num); font-size:0.8125rem; font-weight:700;
                     background:rgba(255,255,255,.14); padding:3px 8px; border-radius:20px}
 
   .doble{display:grid; grid-template-columns:1fr}
   @media(min-width:820px){ .doble{grid-template-columns:1fr 1fr}
     .doble > div:first-child{border-right:2px solid var(--linea-f)} }
-  .lado > h4{margin:0; padding:12px 15px 9px; font-family:var(--num); font-size:10.5px;
+  .lado > h4{margin:0; padding:12px 15px 9px; font-family:var(--num); font-size:0.7812rem;
              font-weight:700; letter-spacing:.14em; text-transform:uppercase;
              color:var(--tenue); display:flex; gap:8px; align-items:center}
-  .lado > h4 .tot{margin-left:auto; font-size:12.5px; color:var(--tinta)}
+  .lado > h4 .tot{margin-left:auto; font-size:0.9062rem; color:var(--tinta)}
 
-  table.fin{width:100%; border-collapse:collapse; font-size:14.5px; table-layout:fixed}
+  table.fin{width:100%; border-collapse:collapse; font-size:1.0312rem; table-layout:fixed}
   table.fin col.c1{width:36%} table.fin col.c2{width:21%}
   table.fin col.c3{width:21%} table.fin col.c4{width:22%}
-  table.fin th{font-family:var(--num); font-size:10px; font-weight:700; letter-spacing:.09em;
+  table.fin th{font-family:var(--num); font-size:0.75rem; font-weight:700; letter-spacing:.09em;
                text-transform:uppercase; color:var(--tenue); text-align:right;
                padding:8px 10px; background:var(--raya-suave);
                border:1px solid var(--linea-f)}
@@ -260,22 +271,22 @@
   /* El concepto comparte celda con su cuota, como «Deuda Interbank | 5/30». */
   .celdaT{display:flex; align-items:center; min-width:0}
   .celdaT input.txt{flex:1; min-width:0}
-  .celdaT .lazo{flex:none; font-size:11px; color:var(--tono); padding:0 3px; cursor:help}
+  .celdaT .lazo{flex:none; font-size:0.8125rem; color:var(--tono); padding:0 3px; cursor:help}
   /* La cuota vacía se encoge: con 8 filas de «Prestamo …» el nombre
      importa más que un recuadro en blanco. Al tocarla se abre. */
   .celdaT input.q{flex:none; width:50px; text-align:center; font-family:var(--num);
-                  font-size:11px; font-weight:700; color:var(--tono);
+                  font-size:0.8125rem; font-weight:700; color:var(--tono);
                   background:var(--tono-claro); border-radius:3px; padding:3px 2px;
                   margin-right:4px; transition:width .12s}
   .celdaT input.q:placeholder-shown{width:13px; background:transparent; opacity:.4}
   .celdaT input.q:focus{width:44px; background:var(--tono-claro); opacity:1}
   .celdaT input.q::placeholder{color:var(--tenue); font-weight:400}
   .celdaT input.q:focus{outline:1.5px solid var(--tono); outline-offset:0}
-  .celdaN .sol{font-family:var(--num); font-size:10px; color:var(--tenue); flex:none}
+  .celdaN .sol{font-family:var(--num); font-size:0.75rem; color:var(--tenue); flex:none}
   table.fin input{width:100%; border:0; background:transparent; color:var(--tinta);
-                  font-family:var(--ui); font-size:14.5px; padding:11px 9px}
+                  font-family:var(--ui); font-size:1.0312rem; padding:11px 9px}
   table.fin input.n{font-family:var(--num); text-align:right; padding:11px 0;
-                    font-variant-numeric:tabular-nums; font-size:14px; min-width:0}
+                    font-variant-numeric:tabular-nums; font-size:1.0rem; min-width:0}
   table.fin input:focus{outline:2px solid var(--tono); outline-offset:-2px;
                         background:var(--hoja); border-radius:2px}
   /* Marca de esquina en las celdas que llevan una operación guardada,
@@ -284,19 +295,19 @@
       linear-gradient(225deg, var(--tono) 0 5px, transparent 5px);
       background-repeat:no-repeat; background-position:top right}
   table.fin input.mala{outline:2px solid var(--ambar); outline-offset:-2px}
-  table.fin td.falta{font-family:var(--num); font-size:12.5px; text-align:right;
+  table.fin td.falta{font-family:var(--num); font-size:0.9062rem; text-align:right;
                      padding:11px 10px; color:var(--ambar); font-weight:700;
                      font-variant-numeric:tabular-nums; white-space:nowrap;
                      overflow:hidden; text-overflow:ellipsis}
   table.fin td.falta.ok{color:var(--listo)}
   table.fin .quita{position:absolute; right:2px; top:50%; transform:translateY(-50%);
                    background:transparent; border:0; color:var(--raya); cursor:pointer;
-                   font-family:var(--num); font-size:13px; padding:2px 5px; opacity:0}
+                   font-family:var(--num); font-size:0.9375rem; padding:2px 5px; opacity:0}
   table.fin tr:hover .quita{opacity:1}
   table.fin td.conx{position:relative}
 
   .fila-mas{width:100%; background:transparent; border:0; border-top:1px dashed var(--raya);
-            color:var(--tono); font-family:var(--num); font-size:10.5px; font-weight:700;
+            color:var(--tono); font-family:var(--num); font-size:0.7812rem; font-weight:700;
             padding:10px; cursor:pointer; text-align:left}
   .fila-mas:hover{background:var(--tono-claro)}
 
@@ -307,20 +318,20 @@
   @media(min-width:700px){ .resumen-c{grid-template-columns:repeat(4,1fr)} }
   .resumen-c div{padding:11px 14px; border-right:1px solid var(--linea);
                  border-top:1px solid var(--linea); background:var(--fondo)}
-  .resumen-c .e{display:block; font-family:var(--num); font-size:8.5px; font-weight:700;
+  .resumen-c .e{display:block; font-family:var(--num); font-size:0.6875rem; font-weight:700;
                 letter-spacing:.1em; text-transform:uppercase; color:var(--tenue)}
-  .resumen-c .v{display:block; font-family:var(--num); font-size:19px; font-weight:700;
+  .resumen-c .v{display:block; font-family:var(--num); font-size:1.3125rem; font-weight:700;
                 font-variant-numeric:tabular-nums; margin-top:3px; letter-spacing:-.02em}
-  .resumen-c .v .sol{font-size:11px; opacity:.6; margin-right:2px}
+  .resumen-c .v .sol{font-size:0.8125rem; opacity:.6; margin-right:2px}
   .resumen-c .v.mal{color:var(--ambar)}
   .resumen-c .v.bien{color:var(--listo)}
   .resumen-c .destacado{background:var(--tono-claro)}
   .resumen-c .destacado .e{color:var(--tono)}
 
   .inicio-mes{display:flex; align-items:center; gap:10px; padding:10px 14px;
-              border-top:1px solid var(--linea); font-size:12.5px; color:var(--tenue)}
-  .inicio-mes .sol{font-family:var(--num); font-size:11px}
-  .inicio-mes input{width:100px; font-family:var(--num); text-align:right; font-size:13px;
+              border-top:1px solid var(--linea); font-size:0.9062rem; color:var(--tenue)}
+  .inicio-mes .sol{font-family:var(--num); font-size:0.8125rem}
+  .inicio-mes input{width:100px; font-family:var(--num); text-align:right; font-size:0.9375rem;
                     border:1px solid var(--raya); border-radius:4px; padding:6px 8px;
                     background:var(--hoja); color:var(--tinta)}
 
@@ -330,30 +341,30 @@
   .delinea{display:flex; align-items:center; gap:8px; padding:5px 8px;
            border-bottom:1px solid var(--raya-suave)}
   .delinea:last-child{border-bottom:0}
-  .delinea .i{font-family:var(--num); font-size:10px; color:var(--tenue); width:20px; flex:none}
+  .delinea .i{font-family:var(--num); font-size:0.75rem; color:var(--tenue); width:20px; flex:none}
   .delinea input{min-width:0; margin:0; padding:9px 9px; background:var(--fondo);
                  border:1px solid var(--raya); border-radius:4px; color:var(--tinta);
-                 font-family:var(--ui); font-size:14px}
+                 font-family:var(--ui); font-size:1.0rem}
   .delinea input.dia{flex:none; width:52px; text-align:center; font-family:var(--num);
-                     font-size:12px; color:var(--tono)}
+                     font-size:0.875rem; color:var(--tono)}
   .delinea input.desc{flex:1}
   .delinea input.monto{flex:none; width:104px; text-align:right; font-family:var(--num);
-                       font-size:14px; font-variant-numeric:tabular-nums}
-  .delinea .vale{font-family:var(--num); font-size:12px; color:var(--tenue);
+                       font-size:1.0rem; font-variant-numeric:tabular-nums}
+  .delinea .vale{font-family:var(--num); font-size:0.875rem; color:var(--tenue);
                  width:72px; text-align:right; flex:none; font-variant-numeric:tabular-nums}
   .delinea .vale.mala{color:var(--ambar)}
   .delinea button{flex:none; background:transparent; border:0; color:var(--raya);
-                  font-family:var(--num); font-size:14px; cursor:pointer; padding:2px 5px}
+                  font-family:var(--num); font-size:1.0rem; cursor:pointer; padding:2px 5px}
   .delinea button:hover{color:var(--ambar)}
   .detotal{display:flex; justify-content:space-between; align-items:baseline;
-           padding:11px 2px 2px; font-family:var(--num); font-size:12px; color:var(--tenue)}
-  .detotal b{font-size:19px; color:var(--tinta); font-variant-numeric:tabular-nums}
+           padding:11px 2px 2px; font-family:var(--num); font-size:0.875rem; color:var(--tenue)}
+  .detotal b{font-size:1.3125rem; color:var(--tinta); font-variant-numeric:tabular-nums}
   .celdaN .sigma{flex:none; background:transparent; border:0; cursor:pointer;
-                 color:var(--tono); font-size:11px; padding:0 2px; opacity:.55}
+                 color:var(--tono); font-size:0.8125rem; padding:0 2px; opacity:.55}
   .celdaN .sigma:hover{opacity:1}
 
   /* ── tabla de objetivos ── */
-  .obgrupo{font-family:var(--num); font-size:10px; font-weight:700; letter-spacing:.13em;
+  .obgrupo{font-family:var(--num); font-size:0.75rem; font-weight:700; letter-spacing:.13em;
            text-transform:uppercase; color:var(--tenue); margin:26px 0 8px}
   .obtabla{background:var(--hoja); border:1px solid var(--linea-f); border-radius:7px;
            overflow:hidden; margin-bottom:6px}
@@ -363,12 +374,12 @@
   @media(min-width:900px){
     .obfila{grid-template-columns:minmax(0,1fr) 112px 112px 190px 104px; align-items:center; gap:14px}
   }
-  .obfila .nom{font-size:15px; font-weight:600; line-height:1.3; overflow-wrap:anywhere}
-  .obfila .nota{font-size:12.5px; color:var(--tenue); margin-top:3px; white-space:pre-wrap}
+  .obfila .nom{font-size:1.0625rem; font-weight:600; line-height:1.3; overflow-wrap:anywhere}
+  .obfila .nota{font-size:0.9062rem; color:var(--tenue); margin-top:3px; white-space:pre-wrap}
   .obcifra{display:flex; align-items:baseline; gap:5px}
-  .obcifra .et{font-family:var(--num); font-size:8.5px; font-weight:700; letter-spacing:.1em;
+  .obcifra .et{font-family:var(--num); font-size:0.6875rem; font-weight:700; letter-spacing:.1em;
                text-transform:uppercase; color:var(--tenue); flex:none; width:34px}
-  .obcifra input{width:100%; min-width:0; font-family:var(--num); font-size:15px; font-weight:700;
+  .obcifra input{width:100%; min-width:0; font-family:var(--num); font-size:1.0625rem; font-weight:700;
                  text-align:right; background:var(--fondo); border:1px solid var(--raya);
                  border-radius:4px; padding:7px 8px; color:var(--tinta);
                  font-variant-numeric:tabular-nums}
@@ -377,10 +388,10 @@
   .obbarra .linea{height:8px; background:var(--raya); border-radius:4px; overflow:hidden}
   .obbarra .linea i{display:block; height:100%; border-radius:4px; transition:width .3s}
   .obbarra .pie{display:flex; justify-content:space-between; font-family:var(--num);
-                font-size:10.5px; color:var(--tenue)}
+                font-size:0.7812rem; color:var(--tenue)}
   .obbarra .pie b{color:var(--tinta)}
-  .obfecha{font-family:var(--num); font-size:11px; color:var(--tenue); text-align:right}
-  .obfecha input{width:100%; font-family:var(--num); font-size:11.5px; text-align:right;
+  .obfecha{font-family:var(--num); font-size:0.8125rem; color:var(--tenue); text-align:right}
+  .obfecha input{width:100%; font-family:var(--num); font-size:0.8438rem; text-align:right;
                  background:transparent; border:1px solid transparent; border-radius:4px;
                  padding:5px 4px; color:var(--tenue)}
   .obfecha input:hover{border-color:var(--raya)}
@@ -388,16 +399,16 @@
   .obresumen{display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin:18px 0 4px}
   .obresumen div{background:var(--hoja); border:1px solid var(--raya); border-radius:6px;
                  padding:13px 10px; text-align:center}
-  .obresumen .n{font-family:var(--num); font-size:22px; font-weight:700; display:block}
-  .obresumen .e{font-size:11px; color:var(--tenue)}
+  .obresumen .n{font-family:var(--num); font-size:1.5rem; font-weight:700; display:block}
+  .obresumen .e{font-size:0.8125rem; color:var(--tenue)}
 
   .vacio{background:var(--hoja); border:1px dashed var(--raya); border-radius:6px;
-         padding:22px 18px; text-align:center; color:var(--tenue); font-size:14px}
+         padding:22px 18px; text-align:center; color:var(--tenue); font-size:1.0rem}
 
   .pie{margin-top:32px; padding-top:16px; border-top:1px solid var(--raya);
        display:flex; gap:8px; flex-wrap:wrap}
   .pie button{background:transparent; border:1px solid var(--raya); color:var(--tenue);
-      font-family:var(--num); font-size:11px; font-weight:700; padding:9px 12px;
+      font-family:var(--num); font-size:0.8125rem; font-weight:700; padding:9px 12px;
       border-radius:5px; cursor:pointer; min-height:40px}
   .pie button:active{border-color:var(--tono); color:var(--tono)}
 
@@ -405,14 +416,14 @@
          background:var(--hoja); color:var(--tinta)}
   dialog::backdrop{background:rgba(0,0,0,.5)}
   .dlg{padding:20px}
-  .dlg h3{margin:0 0 6px; font-size:18px; font-weight:700}
-  .dlg p{margin:0 0 12px; font-size:13.5px; color:var(--tenue); line-height:1.5}
-  .dlg input, .dlg textarea, .dlg select{width:100%; font-family:var(--ui); font-size:15px;
+  .dlg h3{margin:0 0 6px; font-size:1.25rem; font-weight:700}
+  .dlg p{margin:0 0 12px; font-size:0.9688rem; color:var(--tenue); line-height:1.5}
+  .dlg input, .dlg textarea, .dlg select{width:100%; font-family:var(--ui); font-size:1.0625rem;
       color:var(--tinta); background:var(--fondo); border:1px solid var(--raya);
       border-radius:5px; padding:11px; margin-bottom:9px}
-  .dlg textarea{font-family:var(--num); font-size:12px; min-height:130px; resize:vertical}
+  .dlg textarea{font-family:var(--num); font-size:0.875rem; min-height:130px; resize:vertical}
   .dlg .acc{display:flex; gap:9px; justify-content:flex-end; margin-top:4px}
-  .dlg .acc button{padding:11px 16px; font-size:14px; font-weight:600; border:0;
+  .dlg .acc button{padding:11px 16px; font-size:1.0rem; font-weight:600; border:0;
                    border-radius:5px; cursor:pointer}
   .dlg .acc .ok{background:var(--tono); color:#fff}
   .dlg .acc .no{background:var(--raya-suave); color:var(--tenue)}
@@ -476,6 +487,12 @@
 </form></dialog>
 
 <!-- El diálogo de Sincronizar se eliminó: los datos viven en el servidor. -->
+<dialog id="dEscala"><form method="dialog" class="dlg">
+  <h3>Tamaño de letra</h3>
+  <p>Se guarda solo en este aparato. El teléfono y la Mac pueden tener uno distinto.</p>
+  <div id="eOpciones" class="escalas"></div>
+  <div class="acc"><button type="submit" class="ok" value="ok">Listo</button></div>
+</form></dialog>
 
 <script src="/estatico/app.js?v={{VERSION}}"></script>
 </body>
