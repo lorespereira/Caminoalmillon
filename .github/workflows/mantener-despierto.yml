@@ -1,0 +1,26 @@
+# El plan gratis de Render apaga el servicio a los 15 minutos sin visitas, y
+# despertarlo tarda casi un minuto. Este ping lo mantiene arriba durante el
+# día para que el app abra al instante desde el teléfono.
+#
+# Pega a /salud a propósito, que no toca la base: si consultara Supabase,
+# estaría gastando cuota cada diez minutos sin que nadie lo esté usando.
+#
+# De 10:00 a 05:00 UTC = 05:00 a 24:00 en Lima. De madrugada se deja dormir:
+# nadie lo abre y así no se gastan minutos de cómputo de balde.
+
+name: mantener despierto
+
+on:
+  schedule:
+    - cron: "*/10 10-23,0-4 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Despertar camino-web
+        run: |
+          # -f para que un 500 cuente como fallo, -L porque Render redirige,
+          # y --max-time generoso porque un arranque en frío sí tarda.
+          curl -sfL --max-time 90 https://camino-web.onrender.com/salud
