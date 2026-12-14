@@ -503,6 +503,19 @@ function grafico(m){
 function pintarProgreso(l){
   var xp = totalPuntos(), niv = nivelDe(xp), r = racha(), d = deudaDeCuotas();
 
+  /* Decir de cuándo son las cifras no es un adorno: si el marcador puede
+     estar viejo y no se nota, deja de ser creíble. */
+  var cab0 = el("div", "pfresco");
+  cab0.appendChild(el("span", null, "Cifras de la clínica, Essenza y Mes Cero · " +
+    haceCuanto(est.metricasAl)));
+  var br = el("button", "vidbtn", "Traer ahora");
+  br.addEventListener("click", function(){
+    br.textContent = "trayendo…"; br.disabled = true;
+    traerMetricas({ aLaFuerza: true }).then(function(){ pintar(); });
+  });
+  cab0.appendChild(br);
+  l.appendChild(cab0);
+
   /* ── nivel ── */
   var cab = el("div", "pnivel");
   var izq = el("div");
@@ -1391,62 +1404,119 @@ function _plano(x){
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
-function actualizarMetas(boton){
-  var antes = boton.textContent;
-  boton.textContent = "consultando…"; boton.disabled = true;
-  /* Antes esto iba directo al Apps Script con la dirección guardada en
-     cada aparato. Ahora la guarda el servidor: un solo sitio, y el
-     teléfono no lleva ninguna llave encima. */
-  fetch("/api/metricas", { credentials: "same-origin" })
+/* ───────── traer las cifras de afuera ─────────
+ *
+ * Antes esto solo pasaba si Diego iba a Objetivos y pulsaba ↻. Con el
+ * marcador de Progreso eso ya no sirve: si los puntos y las barras solo
+ * se mueven cuando uno se acuerda de pedirlo, no motivan nada. Ahora se
+ * trae solo al abrir el app y al volver a él.
+ *
+ * Con freno, eso sí: el puente es un Apps Script y tarda lo suyo, así
+ * que no se consulta más de una vez cada media hora salvo que se pida a
+ * mano. Y solo se guarda si de verdad cambió algo, para no pelearse con
+ * el otro aparato por una escritura que no cambia nada.
+ */
+
+var CADA = 30 * 60 * 1000;          // media hora
+var trayendo = false;
+
+function aplicarMetricas(d){
+  var cambios = [];
+  metasMedibles().forEach(function(m){
+    var t = _plano(m.titulo);
+    FUENTE_METAS.forEach(function(f){
+      if (t.indexOf(f[0]) === -1) return;
+      var origen = d[f[1]];
+      if (!origen || origen.error) return;
+      var v = null;
+      if (f[2] === "por_cobrar_cobrado"){
+        /* La meta es cobrar 10,000 de los 19,850: lo cobrado es lo que
+           bajó la deuda desde el punto de partida, no el saldo. */
+        var base = +m.base_cobranza || 19850;
+        if (m.base_cobranza == null) m.base_cobranza = base;
+        v = Math.max(0, Math.round((base - (+origen.por_cobrar || 0)) * 100) / 100);
+      } else if (f[2] === "propuestas_cerradas"){
+        var b2 = +m.base_propuestas || 14;
+        if (m.base_propuestas == null) m.base_propuestas = b2;
+        v = Math.max(0, b2 - (+origen.propuestas_sin_respuesta || 0));
+      } else {
+        v = +_campoHondo(origen, f[2]);
+      }
+      if (v == null || isNaN(v)) return;
+      if (Math.abs((+m.actual || 0) - v) < 0.005) return;
+      if (m.desde == null || m.desde === "") m.desde = m.actual || 0;
+      m.hist = (m.hist || []).concat([{ f: hoyISO(), v: v }]).slice(-40);
+      cambios.push({ titulo: m.titulo, de: +m.actual || 0, a: v });
+      m.actual = v;
+    });
+  });
+  return cambios;
+}
+
+function fallosDe(d){
+  var f = [];
+  ["clinica", "essenza", "mescero"].forEach(function(k){
+    if (!d[k]) return;
+    if (d[k].error) f.push(k + ": " + d[k].error);
+    else if (d[k].visitas && d[k].visitas.error) f.push(k + ": " + d[k].visitas.error);
+  });
+  return f;
+}
+
+function traerMetricas(opciones){
+  var o = opciones || {};
+  if (trayendo) return Promise.resolve(null);
+  if (!o.aLaFuerza && est.metricasAl && Date.now() - est.metricasAl < CADA){
+    return Promise.resolve(null);
+  }
+  trayendo = true;
+  if (o.aviso) aviso("trayendo cifras…");
+  return fetch("/api/metricas", { credentials: "same-origin" })
     .then(function(r){ return r.json(); })
     .then(function(d){
       if (!d || !d.ok) throw new Error("respuesta rara");
-      var fallos = [];
-      ["clinica", "essenza"].forEach(function(k){
-        if (d[k] && d[k].error) fallos.push(k + ": " + d[k].error);
-      });
-
-      var cambios = [];
-      metasMedibles().forEach(function(m){
-        var t = _plano(m.titulo);
-        FUENTE_METAS.forEach(function(f){
-          if (t.indexOf(f[0]) === -1) return;
-          var origen = d[f[1]];
-          if (!origen || origen.error) return;
-          var v = null;
-          if (f[2] === "por_cobrar_cobrado"){
-            /* La meta es cobrar 10,000 de los 19,850: lo cobrado es lo que
-               bajó la deuda desde el punto de partida, no el saldo. */
-            var base = +m.base_cobranza || 19850;
-            if (m.base_cobranza == null) m.base_cobranza = base;
-            v = Math.max(0, Math.round((base - (+origen.por_cobrar || 0)) * 100) / 100);
-          } else if (f[2] === "propuestas_cerradas"){
-            var b2 = +m.base_propuestas || 14;
-            if (m.base_propuestas == null) m.base_propuestas = b2;
-            v = Math.max(0, b2 - (+origen.propuestas_sin_respuesta || 0));
-          } else {
-            v = +_campoHondo(origen, f[2]);
-          }
-          if (v == null || isNaN(v)) return;
-          if (Math.abs((+m.actual || 0) - v) < 0.005) return;
-          if (m.desde == null || m.desde === "") m.desde = m.actual || 0;
-          m.hist = (m.hist || []).concat([{ f: hoyISO(), v: v }]).slice(-40);
-          cambios.push(m.titulo.slice(0, 34) + ": " + nf(m.actual || 0) + " → " + nf(v));
-          m.actual = v;
-        });
-      });
-
+      var cambios = aplicarMetricas(d);
+      est.metricasAl = Date.now();
+      /* Siempre se guarda la hora, aunque no cambie ningún número: si no,
+         se volvería a consultar el puente cada vez que se abre el app. */
       guardar(); pintar();
-      var msg = cambios.length
-        ? "Actualizadas " + cambios.length + ":\n\n" + cambios.join("\n")
-        : "Todo estaba al día, no cambió nada.";
-      if (fallos.length) msg += "\n\nNo respondieron:\n" + fallos.join("\n");
-      alert(msg);
+      return { cambios: cambios, fallos: fallosDe(d) };
     })
     .catch(function(err){
-      alert("No se pudo consultar: " + err.message);
-      boton.textContent = antes; boton.disabled = false;
-    });
+      if (o.aviso) aviso("no se pudieron traer las cifras", true);
+      return { error: err.message || "falló" };
+    })
+    .then(function(r){ trayendo = false; return r; });
+}
+
+/* El botón de Objetivos: igual que el automático pero sin freno y
+   contando en voz alta lo que cambió. */
+function actualizarMetas(boton){
+  var antes = boton.textContent;
+  boton.textContent = "consultando…"; boton.disabled = true;
+  traerMetricas({ aLaFuerza: true }).then(function(r){
+    boton.textContent = antes; boton.disabled = false;
+    if (!r) return;
+    if (r.error){ alert("No se pudo consultar: " + r.error); return; }
+    var msg = r.cambios.length
+      ? "Actualizadas " + r.cambios.length + ":\n\n" + r.cambios.map(function(c){
+          return c.titulo.slice(0, 34) + ": " + nf(c.de) + " → " + nf(c.a); }).join("\n")
+      : "Todo estaba al día, no cambió nada.";
+    if (r.fallos.length) msg += "\n\nNo respondieron:\n" + r.fallos.join("\n");
+    alert(msg);
+  });
+}
+
+function haceCuanto(ms){
+  if (!ms) return "nunca";
+  var s = Math.round((Date.now() - ms) / 1000);
+  if (s < 90) return "hace un momento";
+  var m = Math.round(s / 60);
+  if (m < 60) return "hace " + m + " min";
+  var h = Math.round(m / 60);
+  if (h < 24) return "hace " + h + (h === 1 ? " hora" : " horas");
+  var d = Math.round(h / 24);
+  return "hace " + d + (d === 1 ? " día" : " días");
 }
 
 function pintarObjetivos(l){
@@ -1957,9 +2027,12 @@ function hora(){ return new Date().toLocaleTimeString("es-PE", {hour:"2-digit", 
 /* Al volver al app se mira si el otro aparato cambió algo. Silencioso: si
    no cambió nada no dice nada, para no llenar la pantalla de avisos. */
 document.addEventListener("visibilitychange", function(){
-  if (document.visibilityState === "visible") bajar(true);
+  if (document.visibilityState !== "visible") return;
+  /* Primero lo propio y después lo de afuera: si el otro aparato cambió
+     algo, eso tiene que llegar antes de que las cifras lo pisen. */
+  bajar(true).then(function(){ traerMetricas({}); });
 });
-window.addEventListener("online", function(){ bajar(true); });
+window.addEventListener("online", function(){ bajar(true).then(function(){ traerMetricas({}); }); });
 
 /* ───────── arranque ───────── */
 document.getElementById("bMenu").addEventListener("click", function(){ abrirMenu(true); });
@@ -1973,7 +2046,7 @@ try {
     'Cierra la app del todo y vuelve a abrirla. Si sigue igual, mándale esto a Claude:<br><br>' +
     '<code style="font-size:11px">' + String(err && err.message) + '</code></div>';
 }
-bajar(true);
+bajar(true).then(function(){ traerMetricas({}); });
 if ("serviceWorker" in navigator){
   window.addEventListener("load", function(){ navigator.serviceWorker.register("/sw.js").catch(function(){}); });
 }
