@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: camino-web
+    runtime: python
+    plan: free
+    # El servidor vive en servidor/; docs/ sigue siendo el app viejo que
+    # GitHub Pages publica, y se mantiene como respaldo hasta que el nuevo
+    # esté probado en los dos aparatos.
+    rootDir: servidor
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      # La clave con la que Diego entra. Es el único usuario.
+      - key: CLAVE
+        sync: false
+      # Firma la cookie de sesión. Si cambia, solo se cierra la sesión.
+      - key: SESSION_SECRET_KEY
+        sync: false
+      # Mismo proyecto de Supabase que la clínica, tabla camino_estado.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      # El Apps Script que trae el libro de finanzas y las cifras en vivo.
+      - key: PUENTE_URL
+        sync: false

@@ -11,3 +11,6 @@ armar_importacion.py
 .libros-finanzas.json
 .tokens-metricas.json
 .apps-script-url
+servidor/.env
+servidor/venv/
+servidor/__pycache__/
