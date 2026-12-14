@@ -28,7 +28,8 @@ ponerEscala(escalaGuardada());
 var est = { proyectos: [], items: [], nombre: "", finanzas: {}, fijos: [] };
 var pestana = "inicio";
 
-var TIPOS = { meta: "Metas", pendiente: "Pendientes", texto: "Textos" };
+var TIPOS = { meta: "Metas", pendiente: "Pendientes", texto: "Textos",
+              video: "Cola de videos" };
 var MESES = ["enero","febrero","marzo","abril","mayo","junio","julio",
              "agosto","septiembre","octubre","noviembre","diciembre"];
 var DIAS = ["L","M","X","J","V","S","D"];
@@ -291,6 +292,98 @@ function seccion(titulo, items, pid, tipo){
   return frag;
 }
 
+/* ───────── cola de videos ───────── */
+
+/* El próximo por publicar de un proyecto: el de menor número que no esté
+   marcado. Es el que el app muestra en grande. */
+function proximoVideo(pid){
+  return deProyecto(pid, "video")
+    .filter(function(v){ return v.estado !== "hecha"; })
+    .sort(function(a, b){ return (+a.numero || 0) - (+b.numero || 0); })[0] || null;
+}
+
+function textoCompleto(v){
+  return ((v.cuerpo || "") + (v.hashtags ? "\n\n" + v.hashtags : "")).trim();
+}
+
+/* Copiar al portapapeles. La API moderna falla en algunos navegadores si
+   no viene de un toque directo, así que queda el textarea de respaldo. */
+function copiar(texto, boton){
+  var ok = function(){
+    var antes = boton.textContent;
+    boton.textContent = "✓ copiado";
+    setTimeout(function(){ boton.textContent = antes; }, 1600);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(texto).then(ok).catch(function(){ aViejo(); });
+  } else { aViejo(); }
+  function aViejo(){
+    var a = document.createElement("textarea");
+    a.value = texto; a.style.position = "fixed"; a.style.opacity = "0";
+    document.body.appendChild(a); a.select();
+    try { document.execCommand("copy"); ok(); } catch(e){ alert("No se pudo copiar."); }
+    a.remove();
+  }
+}
+
+function tarjetaVideo(v, destacado){
+  var c = el("div", "vid" + (destacado ? " toca" : "") + (v.estado === "hecha" ? " ya" : ""));
+
+  var alto = el("div", "vidalto");
+  alto.appendChild(el("span", "vidnum", "#" + (v.numero || "?")));
+  alto.appendChild(el("b", "vidtit", v.titulo || ""));
+  if (v.objetivo) alto.appendChild(el("span", "vidtag " + String(v.objetivo).toLowerCase(), v.objetivo));
+  if (v.duracion) alto.appendChild(el("span", "viddur", v.duracion));
+  c.appendChild(alto);
+
+  if (destacado || v.estado === "hecha"){
+    if (v.cuerpo){
+      var tx = el("pre", "vidtexto", textoCompleto(v));
+      c.appendChild(tx);
+    }
+    var acc = el("div", "vidacc");
+    if (v.cuerpo){
+      var bc = el("button", "vidbtn copiar", "Copiar texto");
+      bc.addEventListener("click", function(){ copiar(textoCompleto(v), bc); });
+      acc.appendChild(bc);
+    }
+    if (v.estado !== "hecha"){
+      var bp = el("button", "vidbtn listo", "Ya lo subí");
+      bp.addEventListener("click", function(){ editar(v.id, "estado", "hecha"); });
+      acc.appendChild(bp);
+    } else {
+      acc.appendChild(el("span", "vidfecha", "subido el " + (v.hechoEl || "?")));
+    }
+    c.appendChild(acc);
+  }
+  return c;
+}
+
+function seccionVideos(pid){
+  var frag = document.createDocumentFragment();
+  var todos = deProyecto(pid, "video")
+    .sort(function(a, b){ return (+a.numero || 0) - (+b.numero || 0); });
+  var faltan = todos.filter(function(v){ return v.estado !== "hecha"; });
+  var prox = faltan[0] || null;
+
+  var h = el("h2", null, "Cola de videos");
+  h.appendChild(el("span", "vidcuenta", faltan.length + " por subir"));
+  frag.appendChild(h);
+
+  if (!prox){
+    frag.appendChild(el("div", "vacio", "Se acabó la cola. Toca escribir la tanda siguiente."));
+  } else {
+    frag.appendChild(el("div", "vidhoy", "Hoy toca este"));
+    frag.appendChild(tarjetaVideo(prox, true));
+  }
+  var resto = faltan.slice(1);
+  if (resto.length){
+    frag.appendChild(el("div", "vidluego", "Después"));
+    resto.forEach(function(v){ frag.appendChild(tarjetaVideo(v, false)); });
+  }
+  return frag;
+}
+
 function pintarInicio(l){
   var hoy = hoyISO();
   var sal = el("div", "saludo");
@@ -316,6 +409,23 @@ function pintarInicio(l){
     r.appendChild(d);
   });
   l.appendChild(r);
+
+  /* El video del día, en la primera pantalla. Es lo que Diego venía
+     preguntándome cada mañana por chat; acá lo tiene sin preguntar. */
+  est.proyectos.forEach(function(pr){
+    var v = proximoVideo(pr.id);
+    if (!v) return;
+    var a = el("div", "avisovid");
+    a.appendChild(el("span", "avisopro", pr.nombre));
+    a.appendChild(el("b", null, "#" + (v.numero || "?") + " · " + (v.titulo || "")));
+    var b = el("button", "vidbtn copiar", "Copiar texto");
+    b.addEventListener("click", function(){ copiar(textoCompleto(v), b); });
+    a.appendChild(b);
+    var ir = el("button", "vidbtn", "Ver");
+    ir.addEventListener("click", function(){ pestana = pr.id; pintar(); });
+    a.appendChild(ir);
+    l.appendChild(a);
+  });
 
   pintarHoy(l);
 }
@@ -1348,6 +1458,9 @@ function pintar(){
   } else if (pestana === "objetivos"){
     pintarObjetivos(l);
   } else {
+    /* Los videos van primero: es lo que Diego abre a mirar cada mañana.
+       Si no hay ninguno en ese proyecto, la sección ni aparece. */
+    if (deProyecto(pestana, "video").length) l.appendChild(seccionVideos(pestana));
     ["meta", "pendiente", "texto"].forEach(function(t){
       l.appendChild(seccion(TIPOS[t], deProyecto(pestana, t), pestana, t));
     });
