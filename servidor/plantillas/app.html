@@ -78,9 +78,9 @@
   /* ── cuadro de deuda ── */
   .deutabla{background:var(--hoja); border:1px solid var(--linea); border-radius:12px;
         overflow-x:auto; margin:0 0 10px}
-  .deufila{display:grid; grid-template-columns:minmax(130px,1.6fr) repeat(5,minmax(78px,1fr));
+  .deufila{display:grid; grid-template-columns:minmax(120px,1.5fr) repeat(6,minmax(72px,1fr));
         gap:8px; padding:11px 14px; border-bottom:1px solid var(--raya-suave); align-items:center;
-        min-width:620px}
+        min-width:700px}
   .deufila:last-child{border-bottom:0}
   .deufila.cab{font-size:0.75rem; letter-spacing:.05em; text-transform:uppercase;
         color:var(--tenue); background:var(--raya-suave)}
@@ -95,6 +95,10 @@
         font-family:var(--num); font-size:0.9375rem; border:1px solid var(--linea);
         border-radius:7px; background:var(--fondo); color:var(--tinta)}
   .deutea:focus{outline:none; border-color:var(--tono)}
+  /* La deducida se muestra como sugerencia en gris: es un cálculo nuestro,
+     no el dato del banco, y conviene que se note la diferencia. */
+  .deutea.deducida{border-style:dashed; color:var(--tenue)}
+  .deutea.deducida::placeholder{color:var(--tono); opacity:1}
   .deunota{font-size:0.875rem; color:var(--tenue); line-height:1.55; margin:0 2px 14px}
   .deupeso{background:var(--ambar-claro); border-left:3px solid var(--ambar);
         border-radius:0 10px 10px 0; padding:12px 15px; margin:0 0 12px;

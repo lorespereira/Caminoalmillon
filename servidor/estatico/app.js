@@ -401,6 +401,26 @@ function capitalDeuda(cuota, n, tea){
   return cuota * (1 - Math.pow(1 + i, -n)) / i;
 }
 
+/* La vuelta: con cuánto te prestaron, la cuota y el total de cuotas, se
+   deduce la tasa. Diego no tiene las TEAs a la mano pero sí se acuerda de
+   cuánto le prestaron, que es un dato mucho más fácil de recordar.
+
+   Se resuelve por bisección porque la ecuación de la anualidad no se puede
+   despejar para i. Treinta vueltas bastan: cada una parte el intervalo a la
+   mitad, así que el error cae por debajo de una millonésima. */
+function teaDesdePrestamo(prestado, cuota, nTotal){
+  if (!(prestado > 0) || !(cuota > 0) || !(nTotal > 0)) return 0;
+  if (cuota * nTotal <= prestado) return 0;     // sin interés: no hay tasa que hallar
+  var bajo = 0, alto = 1;                       // 0% a 100% MENSUAL, de sobra
+  for (var k = 0; k < 60; k++){
+    var i = (bajo + alto) / 2;
+    var vp = i <= 0 ? cuota * nTotal : cuota * (1 - Math.pow(1 + i, -nTotal)) / i;
+    if (vp > prestado) bajo = i; else alto = i;  // más tasa = menos valor presente
+  }
+  var im = (bajo + alto) / 2;
+  return (Math.pow(1 + im, 12) - 1) * 100;      // mensual efectiva → TEA
+}
+
 function cuotasPagadasEsteMes(){
   var mes = (est.finanzas || {})[mesFinActual()] || [];
   var n = 0;
@@ -597,7 +617,7 @@ function pintarProgreso(l){
 
     var tabla = el("div", "deutabla");
     var cab = el("div", "deufila cab");
-    ["Préstamo", "Cuota", "Faltan", "Total a pagar", "TEA %", "Capital hoy"]
+    ["Préstamo", "Cuota", "Faltan", "Total a pagar", "Te prestaron", "TEA %", "Capital hoy"]
       .forEach(function(x){ cab.appendChild(el("span", null, x)); });
     tabla.appendChild(cab);
 
@@ -615,10 +635,31 @@ function pintarProgreso(l){
       f.appendChild(el("span", "deunum", faltan + " de " + p.total));
       f.appendChild(el("span", "deunum", nf(totalPagar)));
 
+      /* Dos formas de llegar al mismo sitio: escribir la TEA, o escribir
+         cuánto te prestaron y que la TEA se deduzca. Lo segundo es lo que
+         la gente sí recuerda. */
+      est.prestado = est.prestado || {};
+      var celP = el("span", "deunum");
+      var inpP = document.createElement("input");
+      inpP.className = "deutea"; inpP.type = "text"; inpP.inputMode = "decimal";
+      inpP.placeholder = "—";
+      inpP.value = est.prestado[p.nombre] != null ? est.prestado[p.nombre] : "";
+      inpP.addEventListener("change", function(){
+        var v = parseFloat(String(inpP.value).replace(/[, ]/g, ""));
+        if (isNaN(v) || v <= 0) delete est.prestado[p.nombre];
+        else est.prestado[p.nombre] = v;
+        guardar(); pintar();
+      });
+      celP.appendChild(inpP);
+      f.appendChild(celP);
+
+      var deducida = teaDesdePrestamo(+est.prestado[p.nombre] || 0, p.monto, p.total);
+
       var cel = el("span", "deunum");
       var inp = document.createElement("input");
-      inp.className = "deutea"; inp.type = "text"; inp.inputMode = "decimal";
-      inp.placeholder = "—";
+      inp.className = "deutea" + (deducida > 0 && est.tasas[p.nombre] == null ? " deducida" : "");
+      inp.type = "text"; inp.inputMode = "decimal";
+      inp.placeholder = deducida > 0 ? deducida.toFixed(1) : "—";
       inp.value = est.tasas[p.nombre] != null ? est.tasas[p.nombre] : "";
       inp.addEventListener("change", function(){
         var v = parseFloat(String(inp.value).replace(",", "."));
@@ -629,7 +670,9 @@ function pintarProgreso(l){
       cel.appendChild(inp);
       f.appendChild(cel);
 
-      var tea = +est.tasas[p.nombre] || 0;
+      /* La escrita a mano manda sobre la deducida: si Diego tiene el dato
+         del banco, ese es mejor que cualquier cuenta mía. */
+      var tea = +est.tasas[p.nombre] || deducida || 0;
       if (tea > 0){
         var cap = capitalDeuda(p.monto, faltan, tea);
         sumaCapital += cap;
@@ -637,7 +680,7 @@ function pintarProgreso(l){
         f.appendChild(c);
       } else {
         hayTodas = false;
-        f.appendChild(el("span", "deunum deufalta", "falta la TEA"));
+        f.appendChild(el("span", "deunum deufalta", "falta un dato"));
       }
       tabla.appendChild(f);
     });
@@ -661,9 +704,11 @@ function pintarProgreso(l){
         "si cancelas o negocias una quita, se habla sobre el capital, no sobre la suma de las cuotas."));
     } else {
       l.appendChild(el("div", "deunota",
-        "Escribe la TEA de cada préstamo —está en tu cronograma o en la app del banco— " +
-        "y el cuadro te dirá cuánto debes DE VERDAD hoy. La suma de las cuotas incluye " +
-        "intereses que aún no corren, y es bastante más que el capital."));
+        "Te falta un dato por préstamo, y vale cualquiera de los dos: la TEA " +
+        "(está en tu cronograma o en la app del banco) o, más fácil, CUÁNTO TE " +
+        "PRESTARON. Con eso la tasa se deduce sola y el cuadro te dice cuánto debes " +
+        "de verdad hoy — que es bastante menos que la suma de las cuotas, porque esa " +
+        "suma incluye intereses que todavía no corren."));
     }
 
     /* Cuánto de lo que entra se va en cuotas. Es el número que decide si
