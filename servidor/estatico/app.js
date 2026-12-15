@@ -391,6 +391,16 @@ function deudaDeCuotas(){
            falta: falta, pagado: pagado, total: falta + pagado };
 }
 
+/* Valor presente de una anualidad: lo mismo que capitalDe() en mescero.com.
+   Con cuota fija, el capital que debes hoy es menos que cuota × cuotas,
+   porque esa multiplicación incluye intereses que aún no se generaron. */
+function capitalDeuda(cuota, n, tea){
+  if (!(n > 0) || !(cuota > 0)) return 0;
+  var i = Math.pow(1 + tea / 100, 1 / 12) - 1;   // TEA a tasa mensual efectiva
+  if (!(i > 0)) return cuota * n;
+  return cuota * (1 - Math.pow(1 + i, -n)) / i;
+}
+
 function cuotasPagadasEsteMes(){
   var mes = (est.finanzas || {})[mesFinActual()] || [];
   var n = 0;
@@ -571,23 +581,108 @@ function pintarProgreso(l){
   fila.appendChild(cd);
   l.appendChild(fila);
 
-  /* ── los préstamos, uno por uno ── */
+  /* ── el cuadro de la deuda ──
+   *
+   * Usa la MISMA matemática que mescero.com: el capital real no es la suma
+   * de las cuotas que faltan, es el valor presente de esa anualidad. La
+   * diferencia es grande y es la que importa, porque se negocia sobre el
+   * capital, no sobre la suma.
+   *
+   * La TEA de cada préstamo no está en ningún lado de sus datos: se escribe
+   * acá y se guarda. Sin ella el cuadro muestra lo que sí es seguro —cuánto
+   * falta pagar en total— y deja el capital en blanco en vez de inventarlo.
+   */
   if (d.prestamos.length){
-    l.appendChild(el("h2", null, "Préstamo por préstamo"));
+    l.appendChild(el("h2", null, "Tu deuda, préstamo por préstamo"));
+
+    var tabla = el("div", "deutabla");
+    var cab = el("div", "deufila cab");
+    ["Préstamo", "Cuota", "Faltan", "Total a pagar", "TEA %", "Capital hoy"]
+      .forEach(function(x){ cab.appendChild(el("span", null, x)); });
+    tabla.appendChild(cab);
+
+    est.tasas = est.tasas || {};
+    var sumaTotal = 0, sumaCapital = 0, hayTodas = true;
+
     d.prestamos.forEach(function(p){
-      var f = el("div", "pprest");
-      var ar = el("div", "pprestalto");
-      ar.appendChild(el("b", null, p.nombre));
-      ar.appendChild(el("span", "pprestq", p.va + " de " + p.total));
-      ar.appendChild(el("span", "pprestm", "S/ " + nf((p.total - p.va) * p.monto)));
-      f.appendChild(ar);
-      var b = el("div", "pbarra chica");
-      var i = el("div", "pbarra-in deuda"); i.style.width = Math.round(p.va / p.total * 100) + "%";
-      b.appendChild(i); f.appendChild(b);
-      f.appendChild(el("div", "pcpie", "Faltan " + (p.total - p.va) +
-        " cuotas de S/ " + nf(p.monto)));
-      l.appendChild(f);
+      var faltan = p.total - p.va;
+      var totalPagar = faltan * p.monto;
+      sumaTotal += totalPagar;
+
+      var f = el("div", "deufila");
+      f.appendChild(el("span", "deunom", p.nombre));
+      f.appendChild(el("span", "deunum", nf(p.monto)));
+      f.appendChild(el("span", "deunum", faltan + " de " + p.total));
+      f.appendChild(el("span", "deunum", nf(totalPagar)));
+
+      var cel = el("span", "deunum");
+      var inp = document.createElement("input");
+      inp.className = "deutea"; inp.type = "text"; inp.inputMode = "decimal";
+      inp.placeholder = "—";
+      inp.value = est.tasas[p.nombre] != null ? est.tasas[p.nombre] : "";
+      inp.addEventListener("change", function(){
+        var v = parseFloat(String(inp.value).replace(",", "."));
+        if (isNaN(v) || v <= 0) delete est.tasas[p.nombre];
+        else est.tasas[p.nombre] = v;
+        guardar(); pintar();
+      });
+      cel.appendChild(inp);
+      f.appendChild(cel);
+
+      var tea = +est.tasas[p.nombre] || 0;
+      if (tea > 0){
+        var cap = capitalDeuda(p.monto, faltan, tea);
+        sumaCapital += cap;
+        var c = el("span", "deunum deucap", nf(Math.round(cap)));
+        f.appendChild(c);
+      } else {
+        hayTodas = false;
+        f.appendChild(el("span", "deunum deufalta", "falta la TEA"));
+      }
+      tabla.appendChild(f);
     });
+
+    var pie = el("div", "deufila tot");
+    pie.appendChild(el("span", "deunom", "Total"));
+    pie.appendChild(el("span", "deunum", ""));
+    pie.appendChild(el("span", "deunum", ""));
+    pie.appendChild(el("span", "deunum", nf(Math.round(sumaTotal))));
+    pie.appendChild(el("span", "deunum", ""));
+    pie.appendChild(el("span", "deunum deucap",
+      hayTodas ? nf(Math.round(sumaCapital)) : "—"));
+    tabla.appendChild(pie);
+    l.appendChild(tabla);
+
+    if (hayTodas){
+      var interes = sumaTotal - sumaCapital;
+      l.appendChild(el("div", "deunota",
+        "Debes S/ " + nf(Math.round(sumaCapital)) + " de capital. Los otros S/ " +
+        nf(Math.round(interes)) + " son intereses que todavía no se han generado: " +
+        "si cancelas o negocias una quita, se habla sobre el capital, no sobre la suma de las cuotas."));
+    } else {
+      l.appendChild(el("div", "deunota",
+        "Escribe la TEA de cada préstamo —está en tu cronograma o en la app del banco— " +
+        "y el cuadro te dirá cuánto debes DE VERDAD hoy. La suma de las cuotas incluye " +
+        "intereses que aún no corren, y es bastante más que el capital."));
+    }
+
+    /* Cuánto de lo que entra se va en cuotas. Es el número que decide si
+       esto es un mes malo o un problema de estructura. */
+    var cuotaMes = d.prestamos.reduce(function(s, p){ return s + p.monto; }, 0);
+    var factura = valorMeta("facturar");
+    if (cuotaMes){
+      var txt = "Tus cuotas suman S/ " + nf(cuotaMes) + " al mes.";
+      if (factura > 0){
+        txt += " Este mes llevas facturado S/ " + nf(factura) + " — las cuotas son el " +
+               Math.round(cuotaMes / factura * 100) + "% de eso.";
+      }
+      l.appendChild(el("div", "deupeso", txt));
+    }
+
+    l.appendChild(el("div", "deunota",
+      "Esta es la misma cuenta que hace mescero.com. Si pones estas cifras ahí " +
+      "—cuota, cuántas faltan y la TEA— te da además el mes exacto en que sales, " +
+      "y cuánto se adelanta esa fecha por cada sol extra que pongas al mes."));
   }
 
   /* ── los gráficos que llegan a un punto ── */

@@ -5,7 +5,7 @@
 // Importa porque la página de inicio ahora depende de la sesión — si se
 // sirviera del cache sin preguntar, podría mostrar el cascarón a alguien
 // que ya cerró sesión.
-const CACHE = "camino-v31";
+const CACHE = "camino-v32";
 const ARCHIVOS = ["/", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {

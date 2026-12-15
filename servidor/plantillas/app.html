@@ -75,6 +75,31 @@
         border-radius:0 12px 12px 0; padding:13px 15px; margin:0 0 10px}
   .avisopro{font-size:0.8125rem; color:var(--tenue)}
   .avisovid b{flex:1 1 180px; min-width:0}
+  /* ── cuadro de deuda ── */
+  .deutabla{background:var(--hoja); border:1px solid var(--linea); border-radius:12px;
+        overflow-x:auto; margin:0 0 10px}
+  .deufila{display:grid; grid-template-columns:minmax(130px,1.6fr) repeat(5,minmax(78px,1fr));
+        gap:8px; padding:11px 14px; border-bottom:1px solid var(--raya-suave); align-items:center;
+        min-width:620px}
+  .deufila:last-child{border-bottom:0}
+  .deufila.cab{font-size:0.75rem; letter-spacing:.05em; text-transform:uppercase;
+        color:var(--tenue); background:var(--raya-suave)}
+  .deufila.tot{background:var(--raya-suave); font-weight:600}
+  .deunom{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .deunum{font-family:var(--num); font-size:0.9375rem; text-align:right}
+  .deufila.cab .deunum,.deufila.cab span{text-align:right; font-family:var(--ui)}
+  .deufila.cab span:first-child{text-align:left}
+  .deucap{color:var(--ambar)}
+  .deufalta{color:var(--tenue); font-size:0.8125rem; font-family:var(--ui)}
+  .deutea{width:100%; max-width:72px; padding:6px 7px; text-align:right;
+        font-family:var(--num); font-size:0.9375rem; border:1px solid var(--linea);
+        border-radius:7px; background:var(--fondo); color:var(--tinta)}
+  .deutea:focus{outline:none; border-color:var(--tono)}
+  .deunota{font-size:0.875rem; color:var(--tenue); line-height:1.55; margin:0 2px 14px}
+  .deupeso{background:var(--ambar-claro); border-left:3px solid var(--ambar);
+        border-radius:0 10px 10px 0; padding:12px 15px; margin:0 0 12px;
+        font-size:0.9375rem; line-height:1.5}
+
   /* ── progreso ── */
   .pfresco{display:flex; align-items:center; gap:12px; flex-wrap:wrap;
         font-size:0.8125rem; color:var(--tenue); margin:0 0 12px}
