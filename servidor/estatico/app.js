@@ -847,6 +847,12 @@ function tarjetaVideo(v, destacado){
     } else {
       acc.appendChild(el("span", "vidfecha", "subido el " + (v.hechoEl || "?")));
     }
+    var ed = el("button", "vidbtn chico", "Editar");
+    ed.addEventListener("click", function(){ abrirVideo(v.proy, v); });
+    acc.appendChild(ed);
+    var bo = el("button", "vidbtn chico", "Borrar");
+    bo.addEventListener("click", function(){ borrar(v.id); });
+    acc.appendChild(bo);
     c.appendChild(acc);
   }
   return c;
@@ -860,6 +866,9 @@ function seccionVideos(pid){
   var prox = faltan[0] || null;
 
   var h = el("h2", null, "Cola de videos");
+  var mas = el("button", "mas", "+ agregar");
+  mas.addEventListener("click", function(){ abrirVideo(pid, null); });
+  h.appendChild(mas);
   h.appendChild(el("span", "vidcuenta", faltan.length + " por subir"));
   frag.appendChild(h);
 
@@ -2099,6 +2108,75 @@ function abrirEscala(){
   });
   if (!document.getElementById("dEscala").open) document.getElementById("dEscala").showModal();
 }
+
+var HASH_POR_DEFECTO =
+  "#deudas #salirdedeudas #finanzaspersonales #educacionfinanciera #finanzasperu";
+
+/* Agregar o editar un video sin pasar por mi terminal. Hasta ahora la cola
+   se llenaba solo desde acá afuera, así que cuando se acababa Diego volvía
+   a depender de que yo se la rellenara. */
+var videoEditando = null, videoProy = null, videoObjetivo = "VALOR";
+
+function abrirVideo(pid, v){
+  videoEditando = v || null;
+  videoProy = pid;
+  videoObjetivo = (v && v.objetivo) || "VALOR";
+
+  var faltaNum = 1;
+  deProyecto(pid, "video").forEach(function(x){
+    if ((+x.numero || 0) >= faltaNum) faltaNum = (+x.numero || 0) + 1;
+  });
+
+  document.getElementById("vTit").textContent = v ? "Editar video" : "Video nuevo";
+  document.getElementById("vNum").value = v ? (v.numero || "") : faltaNum;
+  document.getElementById("vTitulo").value = v ? (v.titulo || "") : "";
+  document.getElementById("vDur").value = v ? (v.duracion || "") : "";
+  document.getElementById("vTexto").value = v ? (v.cuerpo || "") : "";
+  document.getElementById("vHash").value = v ? (v.hashtags || "") : HASH_POR_DEFECTO;
+  pintarObjetivos2();
+  document.getElementById("dVideo").showModal();
+}
+
+function pintarObjetivos2(){
+  var c = document.getElementById("vObj");
+  c.innerHTML = "";
+  ["VIRAL", "VALOR", "VENDE"].forEach(function(o){
+    var b = el("button", "objop" + (o === videoObjetivo ? " puesta" : ""), o);
+    b.type = "button";
+    b.addEventListener("click", function(){ videoObjetivo = o; pintarObjetivos2(); });
+    c.appendChild(b);
+  });
+}
+
+document.getElementById("dVideo").addEventListener("close", function(){
+  if (this.returnValue !== "ok") return;
+  var num = parseInt(document.getElementById("vNum").value, 10);
+  var titulo = document.getElementById("vTitulo").value.trim();
+  if (!titulo){ alert("Ponle un título."); return; }
+
+  var datos = {
+    titulo: titulo,
+    cuerpo: document.getElementById("vTexto").value,
+    hashtags: document.getElementById("vHash").value.trim(),
+    numero: isNaN(num) ? 0 : num,
+    duracion: document.getElementById("vDur").value.trim(),
+    objetivo: videoObjetivo
+  };
+
+  if (videoEditando){
+    Object.keys(datos).forEach(function(k){ videoEditando[k] = datos[k]; });
+  } else {
+    datos.id = uid("vid");
+    datos.proy = videoProy;
+    datos.tipo = "video";
+    datos.orden = 100 + datos.numero;
+    datos.estado = "pendiente";
+    datos.fecha = ""; datos.hechoEl = "";
+    est.items.push(datos);
+  }
+  videoEditando = null;
+  guardar(); pintar();
+});
 
 function abrirImportar(){
   document.getElementById("tTit").textContent = "Importar";

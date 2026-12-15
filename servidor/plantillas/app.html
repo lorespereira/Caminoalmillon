@@ -44,6 +44,21 @@
             background:var(--hoja); color:var(--tinta); font-family:var(--ui);
             text-align:left; cursor:pointer}
   .escalaop.puesta{border-color:var(--tono); background:var(--tono-claro)}
+  .dlg-ancho{max-width:580px}
+  .dlg-ancho label{display:block; margin:12px 0 0; font-size:0.875rem; color:var(--tenue)}
+  .dlg-ancho input,.dlg-ancho textarea{width:100%; margin-top:5px; padding:11px 12px;
+        font-family:var(--ui); font-size:1rem; border:1.5px solid var(--linea);
+        border-radius:10px; background:var(--fondo); color:var(--tinta)}
+  .dlg-ancho textarea{resize:vertical; line-height:1.5}
+  .vfila{display:flex; gap:10px}
+  .vfila label{flex:1}
+  .objops{display:flex; gap:8px; margin-top:6px}
+  .objop{flex:1; padding:10px; font-family:var(--ui); font-size:0.875rem;
+        border:1.5px solid var(--linea); border-radius:10px; background:var(--hoja);
+        color:var(--tinta); cursor:pointer}
+  .objop.puesta{border-color:var(--tono); background:var(--tono-claro); font-weight:600}
+  .vidbtn.chico{padding:7px 11px; font-size:0.8125rem; color:var(--tenue)}
+
   /* ── cola de videos ── */
   .vidcuenta{float:right; font-size:0.8125rem; font-weight:400; color:var(--tenue)}
   .vidhoy,.vidluego{font-size:0.75rem; letter-spacing:.08em; text-transform:uppercase;
@@ -614,6 +629,21 @@
 </form></dialog>
 
 <!-- El diálogo de Sincronizar se eliminó: los datos viven en el servidor. -->
+<dialog id="dVideo"><form method="dialog" class="dlg dlg-ancho">
+  <h3 id="vTit">Video nuevo</h3>
+  <div class="vfila">
+    <label>Número<input id="vNum" type="number" inputmode="numeric"></label>
+    <label>Duración<input id="vDur" placeholder="35 s"></label>
+  </div>
+  <label>Título<input id="vTitulo" placeholder="De qué va el video"></label>
+  <label>Objetivo</label>
+  <div id="vObj" class="objops"></div>
+  <label>Texto para publicar<textarea id="vTexto" rows="7"
+    placeholder="Lo que va en la descripción de TikTok e Instagram"></textarea></label>
+  <label>Hashtags<input id="vHash"></label>
+  <div class="acc"><button type="submit" class="no" value="x">Cancelar</button>
+    <button type="submit" class="ok" value="ok">Guardar</button></div>
+</form></dialog>
 <dialog id="dEscala"><form method="dialog" class="dlg">
   <h3>Tamaño de letra</h3>
   <p>Se guarda solo en este aparato. El teléfono y la Mac pueden tener uno distinto.</p>
