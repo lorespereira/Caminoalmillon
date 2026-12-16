@@ -25,7 +25,7 @@ function ponerEscala(v){
   try { localStorage.setItem(CLAVE_ESCALA, v); } catch(e){}
 }
 ponerEscala(escalaGuardada());
-var est = { proyectos: [], items: [], nombre: "", finanzas: {}, fijos: [] };
+var est = { proyectos: [], items: [], nombre: "", finanzas: {}, fijos: [], deseos: [] };
 var pestana = "inicio";
 
 var TIPOS = { meta: "Metas", pendiente: "Pendientes", texto: "Textos",
@@ -53,7 +53,10 @@ var guardando = false, otraVezPendiente = false;
 function _normalizar(d){
   return { proyectos: (d && d.proyectos) || [], items: (d && d.items) || [],
            nombre: (d && d.nombre) || "", finanzas: (d && d.finanzas) || {},
-           fijos: (d && d.fijos) || [] };
+           fijos: (d && d.fijos) || [],
+           /* Ojo: lo que no se nombre acá se PIERDE en cada sincronización.
+              _normalizar es la lista blanca del estado, no un simple relleno. */
+           deseos: (d && d.deseos) || [] };
 }
 
 function cargar(){
@@ -187,6 +190,7 @@ function pintarMenu(){
   }
 
   entrada("inicio", "🏠", "Inicio");
+  entrada("ley", "✨", "Ley de atracción");
   entrada("agenda", "📅", "Agenda");
   entrada("finanzas", "💰", "Finanzas");
   entrada("objetivos", "📊", "Objetivos");
@@ -894,6 +898,110 @@ function seccionVideos(pid){
   return frag;
 }
 
+/* ───────── ley de atracción ─────────
+ *
+ * Un tablero de visión. Dos cosas de la práctica que condicionan el diseño:
+ * se escribe EN PRESENTE —"tengo", no "quiero tener"— y hay que tenerlo
+ * delante a diario, por eso también asoma en Inicio.
+ *
+ * El avance NO es una barra que él arrastra a mano: sale de los pasos que va
+ * marcando. Un número que uno mismo se pone sin que nada lo respalde deja de
+ * significar algo en una semana.
+ */
+function avanceDeseo(d){
+  if (d.logrado) return 1;
+  var ps = d.pasos || [];
+  if (!ps.length) return 0;
+  return ps.filter(function(x){ return x.ok; }).length / ps.length;
+}
+
+function fondoDeseo(nodo, d){
+  if (d.foto){
+    var i = el("div", "img");
+    i.style.backgroundImage = "url(" + d.foto + ")";
+    nodo.appendChild(i);
+  } else {
+    var s = el("div", "sinfoto");
+    s.appendChild(el("span", null, (d.titulo || "✨").trim().slice(0, 2)));
+    nodo.appendChild(s);
+  }
+  nodo.appendChild(el("div", "velo2"));
+}
+
+function tarjetaDeseo(d){
+  var a = avanceDeseo(d);
+  var b = el("button", "deseo" + (d.logrado ? " logrado" : ""));
+  fondoDeseo(b, d);
+  if (d.logrado) b.appendChild(el("div", "sello", "logrado"));
+  else b.appendChild(el("div", "pct", Math.round(a * 100) + "%"));
+  var c = el("div", "cont");
+  c.appendChild(el("div", "tt", d.titulo || ""));
+  if (d.porque) c.appendChild(el("div", "pq", d.porque));
+  b.appendChild(c);
+  var ba = el("div", "barra");
+  var in_ = el("i"); in_.style.width = (a * 100) + "%";
+  ba.appendChild(in_); b.appendChild(ba);
+  b.addEventListener("click", function(){ abrirDeseo(d.id); });
+  return b;
+}
+
+function pintarLey(l){
+  var ds = est.deseos || [];
+  var h = el("h2", null, "Lo que estoy construyendo");
+  var mas = el("button", "mas", "+ agregar");
+  mas.addEventListener("click", function(){ abrirDeseo(null); });
+  h.appendChild(mas);
+  l.appendChild(h);
+
+  if (!ds.length){
+    l.appendChild(el("p", "leyintro",
+      "Acá va todo lo que quieres, escrito EN PRESENTE, como si ya fuera tuyo. " +
+      "No «quiero un consultorio propio» sino «tengo mi consultorio propio». " +
+      "Ponle una foto y los pasos para llegar: el avance de cada uno sale de " +
+      "los pasos que vas marcando, no de una barra que muevas tú."));
+    var tm = el("button", "vidbtn copiar", "Traer mis metas de los proyectos");
+    tm.addEventListener("click", traerMetas);
+    l.appendChild(tm);
+    return;
+  }
+
+  var logrados = ds.filter(function(d){ return d.logrado; }).length;
+  var media = ds.reduce(function(s, d){ return s + avanceDeseo(d); }, 0) / ds.length;
+  var tot = el("div", "leytotal");
+  tot.appendChild(el("div", "n", Math.round(media * 100) + "%"));
+  var dd = el("div", "d");
+  dd.appendChild(el("b", null, ds.length + (ds.length === 1 ? " cosa" : " cosas") +
+    " en camino · " + logrados + (logrados === 1 ? " lograda" : " logradas")));
+  dd.appendChild(el("span", null, "Léelas en voz alta. En presente. Todos los días."));
+  tot.appendChild(dd);
+  l.appendChild(tot);
+
+  /* Los logrados al final: lo que falta tiene que estar arriba, pero lo ya
+     conseguido no se esconde — verlo es la mitad de para qué sirve esto. */
+  var g = el("div", "leygrid");
+  ds.slice().sort(function(a, b){
+    if (!!a.logrado !== !!b.logrado) return a.logrado ? 1 : -1;
+    return avanceDeseo(b) - avanceDeseo(a);
+  }).forEach(function(d){ g.appendChild(tarjetaDeseo(d)); });
+  l.appendChild(g);
+}
+
+/* Convierte las metas que ya escribió en los proyectos en deseos, sin
+   duplicar las que ya estén. Le ahorra volver a teclear lo que ya dijo. */
+function traerMetas(){
+  var ya = (est.deseos || []).map(function(d){ return (d.titulo || "").toLowerCase(); });
+  var nuevas = est.items.filter(function(i){
+    return i.tipo === "meta" && ya.indexOf((i.titulo || "").toLowerCase()) < 0;
+  });
+  if (!nuevas.length){ aviso("no hay metas nuevas que traer"); return; }
+  nuevas.forEach(function(i){
+    est.deseos.push({ id: uid("d"), titulo: i.titulo, porque: i.cuerpo || "",
+                      foto: "", pasos: [], logrado: i.estado === "hecha", logradoEl: "" });
+  });
+  guardar(); pintar();
+  aviso(nuevas.length + " metas traídas · ponles foto y pasos");
+}
+
 function pintarInicio(l){
   var hoy = hoyISO();
   var sal = el("div", "saludo");
@@ -919,6 +1027,29 @@ function pintarInicio(l){
     r.appendChild(d);
   });
   l.appendChild(r);
+
+  /* El tablero, delante cada mañana. Es el punto entero de la ley de
+     atracción: si hay que ir a buscarlo, no se mira. */
+  var vivos = (est.deseos || []).filter(function(d){ return !d.logrado; });
+  if ((est.deseos || []).length){
+    var rot = el("div", "leyrot", "lo que estoy construyendo");
+    var vt = el("button", "mas", "ver todo");
+    vt.addEventListener("click", function(){ pestana = "ley"; pintar(); window.scrollTo(0,0); });
+    rot.appendChild(vt);
+    l.appendChild(rot);
+    var band = el("div", "leyband");
+    (vivos.length ? vivos : est.deseos).forEach(function(d){
+      var m = el("button", "leymini");
+      fondoDeseo(m, d);
+      m.appendChild(el("div", "tt", d.titulo || ""));
+      var ba = el("div", "barra");
+      var i2 = el("i"); i2.style.width = (avanceDeseo(d) * 100) + "%";
+      ba.appendChild(i2); m.appendChild(ba);
+      m.addEventListener("click", function(){ abrirDeseo(d.id); });
+      band.appendChild(m);
+    });
+    l.appendChild(band);
+  }
 
   /* El video del día, en la primera pantalla. Es lo que Diego venía
      preguntándome cada mañana por chat; acá lo tiene sin preguntar. */
@@ -2087,7 +2218,8 @@ function pintar(){
   pintarMenu();
   var l = document.getElementById("lienzo");
   l.textContent = "";
-  l.className = "hoja-c" + (pestana === "finanzas" || pestana === "objetivos" ? " ancha" : "");
+  l.className = "hoja-c" + (pestana === "finanzas" || pestana === "objetivos" ||
+                            pestana === "ley" ? " ancha" : "");
 
   if (pestana === "inicio"){
     pintarInicio(l);
@@ -2099,6 +2231,8 @@ function pintar(){
     pintarObjetivos(l);
   } else if (pestana === "progreso"){
     pintarProgreso(l);
+  } else if (pestana === "ley"){
+    pintarLey(l);
   } else {
     /* Los videos van primero: es lo que Diego abre a mirar cada mañana.
        Si no hay ninguno en ese proyecto, la sección ni aparece. */
@@ -2126,6 +2260,128 @@ function borrar(id){
   est.items = est.items.filter(function(x){ return x.id !== id; });
   guardar(); pintar();
 }
+/* ───────── el diálogo de un deseo ─────────
+ *
+ * Se edita sobre una COPIA y solo se vuelca al guardar: si cancela a mitad,
+ * no queda media foto ni medio paso metidos en sus datos.
+ */
+var deseoEd = null;
+
+function abrirDeseo(id){
+  var d = id ? (est.deseos || []).find(function(x){ return x.id === id; }) : null;
+  deseoEd = d ? JSON.parse(JSON.stringify(d))
+              : { id: uid("d"), titulo: "", porque: "", foto: "", pasos: [],
+                  logrado: false, logradoEl: "" };
+  document.getElementById("dsTit").textContent = d ? "Editar" : "Algo que quiero";
+  document.getElementById("dsTitulo").value = deseoEd.titulo;
+  document.getElementById("dsPorque").value = deseoEd.porque;
+  document.getElementById("dsBorrar").style.display = d ? "" : "none";
+  pintarFotoDeseo(); pintarPasosDeseo(); pintarLogroDeseo();
+  document.getElementById("dDeseo").showModal();
+}
+
+function pintarFotoDeseo(){
+  var pv = document.getElementById("dsPrev");
+  pv.style.backgroundImage = deseoEd.foto ? "url(" + deseoEd.foto + ")" : "";
+  document.getElementById("dsFotoNo").style.display = deseoEd.foto ? "" : "none";
+}
+
+function pintarLogroDeseo(){
+  var c = document.getElementById("dsLogro");
+  c.textContent = deseoEd.logrado
+    ? "✓ Logrado" + (deseoEd.logradoEl ? " el " + deseoEd.logradoEl : "") + " · tocar para deshacer"
+    : "Marcar como LOGRADO";
+  c.style.borderColor = deseoEd.logrado ? "var(--tono)" : "var(--linea)";
+}
+document.getElementById("dsLogro").addEventListener("click", function(){
+  deseoEd.logrado = !deseoEd.logrado;
+  deseoEd.logradoEl = deseoEd.logrado ? new Date().toISOString().slice(0, 10) : "";
+  pintarLogroDeseo();
+});
+
+function pintarPasosDeseo(){
+  var c = document.getElementById("dsPasos");
+  c.textContent = "";
+  (deseoEd.pasos || []).forEach(function(ps, i){
+    var f = el("div", "dspaso");
+    var mk = el("button", "mk" + (ps.ok ? " ok" : ""), ps.ok ? "✓" : "");
+    mk.type = "button";
+    mk.addEventListener("click", function(){ ps.ok = !ps.ok; pintarPasosDeseo(); });
+    var tx = document.createElement("input");
+    tx.type = "text"; tx.value = ps.t || ""; tx.placeholder = "qué hay que hacer";
+    tx.addEventListener("input", function(){ ps.t = tx.value; });
+    var qt = el("button", "qt", "×"); qt.type = "button";
+    qt.addEventListener("click", function(){
+      deseoEd.pasos.splice(i, 1); pintarPasosDeseo();
+    });
+    f.appendChild(mk); f.appendChild(tx); f.appendChild(qt);
+    c.appendChild(f);
+  });
+}
+document.getElementById("dsMasPaso").addEventListener("click", function(){
+  deseoEd.pasos = deseoEd.pasos || [];
+  deseoEd.pasos.push({ t: "", ok: false });
+  pintarPasosDeseo();
+  var ins = document.getElementById("dsPasos").querySelectorAll("input");
+  if (ins.length) ins[ins.length - 1].focus();
+});
+
+document.getElementById("dsFotoBtn").addEventListener("click", function(){
+  document.getElementById("dsArchivo").click();
+});
+document.getElementById("dsFotoNo").addEventListener("click", function(){
+  deseoEd.foto = ""; pintarFotoDeseo();
+});
+
+/* La foto se ENCOGE antes de guardarla. El estado entero viaja en cada
+   guardado: una foto de teléfono tal cual son 3 MB y con cinco el app se
+   arrastra. A 560 px de lado y calidad 0.72 pesa ~40 KB y en una tarjeta de
+   224 px se ve igual de bien. */
+document.getElementById("dsArchivo").addEventListener("change", function(ev){
+  var f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  var lector = new FileReader();
+  lector.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var LADO = 560;
+      var r = Math.min(1, LADO / Math.max(img.width, img.height));
+      var cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * r); cv.height = Math.round(img.height * r);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      try { deseoEd.foto = cv.toDataURL("image/jpeg", 0.72); }
+      catch(e){ aviso("no se pudo leer esa imagen", true); return; }
+      pintarFotoDeseo();
+    };
+    img.onerror = function(){ aviso("ese archivo no es una imagen", true); };
+    img.src = lector.result;
+  };
+  lector.readAsDataURL(f);
+  ev.target.value = "";
+});
+
+document.getElementById("dsBorrar").addEventListener("click", function(){
+  if (!deseoEd) return;
+  if (!confirm("¿Borrar «" + (deseoEd.titulo || "").slice(0, 60) + "»?")) return;
+  est.deseos = (est.deseos || []).filter(function(x){ return x.id !== deseoEd.id; });
+  deseoEd = null;
+  document.getElementById("dDeseo").close("x");
+  guardar(); pintar();
+});
+
+document.getElementById("dDeseo").addEventListener("close", function(){
+  if (this.returnValue !== "ok" || !deseoEd) { deseoEd = null; return; }
+  deseoEd.titulo = document.getElementById("dsTitulo").value.trim();
+  deseoEd.porque = document.getElementById("dsPorque").value.trim();
+  if (!deseoEd.titulo){ deseoEd = null; return; }
+  deseoEd.pasos = (deseoEd.pasos || []).filter(function(x){ return (x.t || "").trim(); });
+  est.deseos = est.deseos || [];
+  var i = est.deseos.findIndex(function(x){ return x.id === deseoEd.id; });
+  if (i < 0) est.deseos.push(deseoEd); else est.deseos[i] = deseoEd;
+  deseoEd = null;
+  guardar(); pintar();
+});
+
 var pendienteNuevo = null;
 function nuevoItem(pid, tipo, fecha, hora){
   pendienteNuevo = { proy: pid, tipo: tipo, fecha: fecha || "", hora: hora || "" };
