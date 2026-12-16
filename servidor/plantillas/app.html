@@ -413,6 +413,45 @@
   .sinhora{font-family:var(--num); font-size:0.7188rem; font-weight:700; letter-spacing:.12em;
            text-transform:uppercase; color:var(--tenue); margin:0 0 8px}
 
+  /* ── mi día: la rueda y los hábitos ── */
+  .ruedacaja{display:grid; grid-template-columns:1fr; gap:4px; background:var(--hoja);
+        border:1px solid var(--linea); border-radius:16px; padding:18px; margin:0 0 12px}
+  @media(min-width:780px){ .ruedacaja{grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+        gap:26px; align-items:center} }
+  .ruedasvg{max-width:420px; margin:0 auto; width:100%}
+  .ruedabarras{display:flex; flex-direction:column; gap:9px}
+  .rfila{display:grid; grid-template-columns:92px 1fr 30px; align-items:center; gap:10px}
+  .ret{font-size:0.875rem; color:var(--tenue)}
+  .rnum{font-family:var(--num); font-size:0.9375rem; font-weight:700; color:var(--tono);
+        text-align:right}
+  .rfila input[type=range]{width:100%; accent-color:var(--tono); background:transparent}
+  .ruedapie{font-size:0.875rem; color:var(--tenue); line-height:1.55; margin:0 2px 20px}
+
+  .habitos{display:flex; flex-direction:column; gap:8px; margin-bottom:12px}
+  .hab{display:flex; align-items:center; gap:12px; background:var(--hoja);
+       border:1px solid var(--linea); border-radius:12px; padding:12px 14px}
+  .hab.ok{border-color:var(--listo); background:var(--listo-claro)}
+  .hico{flex:none; font-size:1.375rem; width:28px; text-align:center}
+  .hmid{flex:1; min-width:0}
+  .hnom{font-size:1rem; font-weight:600; overflow:hidden; text-overflow:ellipsis;
+        white-space:nowrap}
+  .hsub{font-size:0.8125rem; color:var(--tenue); margin-top:2px}
+  .hracha{flex:none; font-family:var(--num); font-size:0.8125rem; font-weight:700;
+        color:var(--ambar); background:var(--ambar-claro); padding:3px 9px; border-radius:20px}
+  .hacc{flex:none; display:flex; align-items:center; gap:6px}
+  .hbtn{width:38px; height:38px; border-radius:9px; border:1.5px solid var(--linea);
+        background:transparent; color:var(--tinta); font-size:1.25rem; font-weight:700;
+        cursor:pointer; padding:0; line-height:1}
+  .hmk{width:38px; height:38px; border-radius:9px; border:1.5px solid var(--linea);
+       background:transparent; color:#0F1A13; font-size:1rem; font-weight:700;
+       cursor:pointer; padding:0}
+  .hmk.ok{background:var(--listo); border-color:var(--listo)}
+  .hx{background:transparent; border:0; color:var(--tenue); font-size:1.125rem;
+      cursor:pointer; padding:0 2px}
+  .habsemana{display:flex; gap:5px; margin-bottom:22px}
+  .hdia{flex:1; height:34px; border-radius:5px; background:var(--tono)}
+  .hdia.hoy{box-shadow:0 0 0 2px var(--tinta)}
+
   /* ── ley de atracción ──
      Un tablero de visión. La regla de la práctica es escribirlo EN PRESENTE,
      como si ya fuera verdad, y tenerlo delante a diario; por eso los deseos

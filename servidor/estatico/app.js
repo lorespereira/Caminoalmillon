@@ -25,7 +25,8 @@ function ponerEscala(v){
   try { localStorage.setItem(CLAVE_ESCALA, v); } catch(e){}
 }
 ponerEscala(escalaGuardada());
-var est = { proyectos: [], items: [], nombre: "", finanzas: {}, fijos: [], deseos: [] };
+var est = { proyectos: [], items: [], nombre: "", finanzas: {}, fijos: [],
+            deseos: [], rueda: {}, habitos: [], dias: {} };
 var pestana = "inicio";
 
 var TIPOS = { meta: "Metas", pendiente: "Pendientes", texto: "Textos",
@@ -56,7 +57,9 @@ function _normalizar(d){
            fijos: (d && d.fijos) || [],
            /* Ojo: lo que no se nombre acá se PIERDE en cada sincronización.
               _normalizar es la lista blanca del estado, no un simple relleno. */
-           deseos: (d && d.deseos) || [] };
+           deseos: (d && d.deseos) || [],
+           rueda: (d && d.rueda) || {}, habitos: (d && d.habitos) || [],
+           dias: (d && d.dias) || {} };
 }
 
 function cargar(){
@@ -191,6 +194,7 @@ function pintarMenu(){
 
   entrada("inicio", "🏠", "Inicio");
   entrada("ley", "✨", "Ley de atracción");
+  entrada("dia", "🌱", "Mi día");
   entrada("agenda", "📅", "Agenda");
   entrada("finanzas", "💰", "Finanzas");
   entrada("objetivos", "📊", "Objetivos");
@@ -1005,6 +1009,260 @@ function traerMetas(){
   });
   guardar(); pintar();
   aviso(nuevas.length + " metas traídas · ponles foto y pasos");
+}
+
+/* ───────── mi día ─────────
+ *
+ * Dos cosas que no estaban en ninguna parte del app: cómo está él, y los
+ * hábitos que sostienen todo lo demás. El resto de pantallas miden el
+ * negocio; esta mide a la persona que lo lleva.
+ */
+var AREAS = [
+  ["salud",     "Salud"],      ["dinero",   "Dinero"],
+  ["trabajo",   "Trabajo"],    ["familia",  "Familia"],
+  ["descanso",  "Descanso"],   ["mente",    "Mente"],
+  ["aprender",  "Aprender"],   ["diversion","Diversión"]
+];
+
+var HABITOS_BASE = [
+  { id: "dormir",  nombre: "Dormir",            tipo: "horas",    meta: 7,  ico: "😴" },
+  { id: "agua",    nombre: "Agua",              tipo: "contador", meta: 8,  ico: "💧" },
+  { id: "mover",   nombre: "Mover el cuerpo",   tipo: "si",       meta: 1,  ico: "🏃" },
+  { id: "pantalla",nombre: "Primera hora sin celular", tipo: "si", meta: 1, ico: "📵" },
+  { id: "leer",    nombre: "Leer o aprender 20 min",   tipo: "si", meta: 1, ico: "📖" }
+];
+
+function habitos(){
+  if (!est.habitos || !est.habitos.length) est.habitos = JSON.parse(JSON.stringify(HABITOS_BASE));
+  return est.habitos;
+}
+function diaDe(f){ est.dias = est.dias || {}; return (est.dias[f] = est.dias[f] || {}); }
+function valHabito(f, id){ return +((est.dias || {})[f] || {})[id] || 0; }
+function cumplido(h, v){ return h.tipo === "si" ? v >= 1 : v >= (+h.meta || 1); }
+
+/* La racha cuenta hacia atrás desde ayer y se corta en el primer día que
+   falte. Hoy no cuenta en contra: a las nueve de la mañana todavía no ha
+   fallado nadie, y una racha que se rompe sola al amanecer no motiva. */
+function rachaHabito(h){
+  var n = 0, d = new Date();
+  d.setDate(d.getDate() - 1);
+  for (var i = 0; i < 400; i++){
+    var f = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    if (!cumplido(h, valHabito(f, h.id))) break;
+    n++; d.setDate(d.getDate() - 1);
+  }
+  var hoy = hoyISO();
+  if (cumplido(h, valHabito(hoy, h.id))) n++;
+  return n;
+}
+
+/* La rueda, dibujada en SVG a mano. Un polígono de ocho puntas donde cada
+   punta va a su nota: de un vistazo se ve qué lado de la vida está hundido,
+   que es justo para lo que sirve el ejercicio. */
+function dibujarRueda(valores, lado){
+  var ns = "http://www.w3.org/2000/svg";
+  var svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 " + lado + " " + lado);
+  svg.setAttribute("width", "100%");
+  var cx = lado / 2, cy = lado / 2, R = lado * 0.34;
+
+  function punto(i, v){
+    var a = (Math.PI * 2 * i / AREAS.length) - Math.PI / 2;
+    var r = R * Math.max(0.04, v / 10);
+    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  }
+  [2, 4, 6, 8, 10].forEach(function(n){
+    var c = document.createElementNS(ns, "circle");
+    c.setAttribute("cx", cx); c.setAttribute("cy", cy);
+    c.setAttribute("r", R * n / 10);
+    c.setAttribute("fill", "none");
+    c.setAttribute("stroke", n === 10 ? "#3B3F49" : "#2A2C33");
+    svg.appendChild(c);
+  });
+  AREAS.forEach(function(a, i){
+    var ang = (Math.PI * 2 * i / AREAS.length) - Math.PI / 2;
+    var ln = document.createElementNS(ns, "line");
+    ln.setAttribute("x1", cx); ln.setAttribute("y1", cy);
+    ln.setAttribute("x2", cx + Math.cos(ang) * R);
+    ln.setAttribute("y2", cy + Math.sin(ang) * R);
+    ln.setAttribute("stroke", "#2A2C33");
+    svg.appendChild(ln);
+
+    var tx = document.createElementNS(ns, "text");
+    var rr = R * 1.22;
+    tx.setAttribute("x", cx + Math.cos(ang) * rr);
+    tx.setAttribute("y", cy + Math.sin(ang) * rr);
+    tx.setAttribute("fill", "#968E80");
+    tx.setAttribute("font-size", Math.round(lado * 0.042));
+    tx.setAttribute("text-anchor", Math.abs(Math.cos(ang)) < 0.3 ? "middle"
+                                 : (Math.cos(ang) > 0 ? "start" : "end"));
+    tx.setAttribute("dominant-baseline", "middle");
+    tx.textContent = a[1];
+    svg.appendChild(tx);
+  });
+
+  var pts = AREAS.map(function(a, i){ return punto(i, +valores[a[0]] || 0).join(","); });
+  var pol = document.createElementNS(ns, "polygon");
+  pol.setAttribute("points", pts.join(" "));
+  pol.setAttribute("fill", "rgba(232,178,92,.26)");
+  pol.setAttribute("stroke", "#E8B25C");
+  pol.setAttribute("stroke-width", "2.5");
+  pol.setAttribute("stroke-linejoin", "round");
+  svg.appendChild(pol);
+
+  AREAS.forEach(function(a, i){
+    var p = punto(i, +valores[a[0]] || 0);
+    var c = document.createElementNS(ns, "circle");
+    c.setAttribute("cx", p[0]); c.setAttribute("cy", p[1]);
+    c.setAttribute("r", 4); c.setAttribute("fill", "#E8B25C");
+    svg.appendChild(c);
+  });
+  return svg;
+}
+
+function pintarMiDia(l){
+  var hoy = hoyISO();
+  est.rueda = est.rueda || {};
+  var val = est.rueda.areas = est.rueda.areas || {};
+
+  /* ── la rueda ── */
+  var h = el("h2", null, "Tu rueda de la vida");
+  l.appendChild(h);
+  l.appendChild(el("p", "leyintro",
+    "Ponle nota del 0 al 10 a cada lado de tu vida, sin pensarlo mucho. " +
+    "No es para sacar buena nota: es para ver de un vistazo qué lado está hundido."));
+
+  var caja = el("div", "ruedacaja");
+  var lienzoR = el("div", "ruedasvg");
+  function repintarRueda(){
+    lienzoR.textContent = "";
+    lienzoR.appendChild(dibujarRueda(val, 400));
+  }
+  repintarRueda();
+  caja.appendChild(lienzoR);
+
+  var barras = el("div", "ruedabarras");
+  AREAS.forEach(function(a){
+    var f = el("div", "rfila");
+    f.appendChild(el("span", "ret", a[1]));
+    var r = document.createElement("input");
+    r.type = "range"; r.min = 0; r.max = 10; r.step = 1;
+    r.value = +val[a[0]] || 0;
+    var n = el("span", "rnum", String(r.value));
+    r.addEventListener("input", function(){
+      val[a[0]] = +r.value; n.textContent = r.value; repintarRueda();
+    });
+    r.addEventListener("change", function(){
+      est.rueda.fecha = hoy; guardar();
+    });
+    f.appendChild(r); f.appendChild(n);
+    barras.appendChild(f);
+  });
+  caja.appendChild(barras);
+  l.appendChild(caja);
+
+  var notas = AREAS.map(function(a){ return +val[a[0]] || 0; });
+  var media = notas.reduce(function(s, x){ return s + x; }, 0) / notas.length;
+  var peor = AREAS[notas.indexOf(Math.min.apply(null, notas))];
+  if (media > 0){
+    l.appendChild(el("div", "ruedapie",
+      "Promedio " + media.toFixed(1) + " de 10. Lo más hundido: " + peor[1] +
+      ". Ahí es donde un cambio chico se nota más."));
+  }
+
+  /* ── los hábitos del día ── */
+  var h2 = el("h2", null, "Hoy");
+  var masH = el("button", "mas", "+ hábito");
+  masH.addEventListener("click", nuevoHabito);
+  h2.appendChild(masH);
+  l.appendChild(h2);
+
+  var dia = diaDe(hoy);
+  var caja2 = el("div", "habitos");
+  habitos().forEach(function(hb){
+    var v = +dia[hb.id] || 0;
+    var ok = cumplido(hb, v);
+    var f = el("div", "hab" + (ok ? " ok" : ""));
+    f.appendChild(el("span", "hico", hb.ico || "•"));
+
+    var mid = el("div", "hmid");
+    mid.appendChild(el("div", "hnom", hb.nombre));
+    var r = rachaHabito(hb);
+    mid.appendChild(el("div", "hsub",
+      hb.tipo === "si" ? (ok ? "hecho" : "pendiente")
+      : v + (hb.tipo === "horas" ? " h" : "") + " de " + hb.meta +
+        (hb.tipo === "contador" ? "" : " h")));
+    f.appendChild(mid);
+
+    if (r > 0){
+      var ra = el("span", "hracha", "🔥 " + r);
+      ra.title = r + (r === 1 ? " día seguido" : " días seguidos");
+      f.appendChild(ra);
+    }
+
+    var acc = el("div", "hacc");
+    if (hb.tipo === "si"){
+      var b = el("button", "hmk" + (ok ? " ok" : ""), ok ? "✓" : "");
+      b.addEventListener("click", function(){
+        dia[hb.id] = ok ? 0 : 1; guardar(); pintar();
+      });
+      acc.appendChild(b);
+    } else {
+      var paso = hb.tipo === "horas" ? 0.5 : 1;
+      [["−", -paso], ["+", paso]].forEach(function(x){
+        var b = el("button", "hbtn", x[0]);
+        b.addEventListener("click", function(){
+          dia[hb.id] = Math.max(0, Math.round((v + x[1]) * 2) / 2);
+          guardar(); pintar();
+        });
+        acc.appendChild(b);
+      });
+    }
+    var bx = el("button", "hx", "×");
+    bx.title = "Quitar este hábito";
+    bx.addEventListener("click", function(){
+      if (!confirm("¿Quitar «" + hb.nombre + "»? Lo registrado se conserva.")) return;
+      est.habitos = est.habitos.filter(function(x){ return x.id !== hb.id; });
+      guardar(); pintar();
+    });
+    acc.appendChild(bx);
+    f.appendChild(acc);
+    caja2.appendChild(f);
+  });
+  l.appendChild(caja2);
+
+  var hechos = habitos().filter(function(hb){ return cumplido(hb, +dia[hb.id] || 0); }).length;
+  l.appendChild(el("div", "ruedapie",
+    hechos + " de " + habitos().length + " hoy." +
+    (hechos === habitos().length ? "  Día completo." : "")));
+
+  /* ── los últimos días, para ver la constancia ── */
+  var tira = el("div", "habsemana");
+  for (var i = 13; i >= 0; i--){
+    var d = new Date(); d.setDate(d.getDate() - i);
+    var f = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    var n = habitos().filter(function(hb){ return cumplido(hb, valHabito(f, hb.id)); }).length;
+    var c = el("div", "hdia");
+    c.style.opacity = habitos().length ? (0.18 + 0.82 * n / habitos().length) : 0.18;
+    c.title = f + " · " + n + " de " + habitos().length;
+    if (f === hoy) c.className = "hdia hoy";
+    tira.appendChild(c);
+  }
+  l.appendChild(el("div", "leyrot", "últimas dos semanas"));
+  l.appendChild(tira);
+}
+
+function nuevoHabito(){
+  var n = prompt("¿Qué hábito quieres seguir?\n\nEjemplos: Caminar 30 min · Meditar · Sin azúcar");
+  if (!n || !n.trim()) return;
+  var tipo = prompt("¿Cómo se mide?\n\n  1 = sí o no\n  2 = contar veces (vasos, páginas)\n  3 = horas", "1");
+  tipo = tipo === "2" ? "contador" : tipo === "3" ? "horas" : "si";
+  var meta = 1;
+  if (tipo !== "si"){
+    meta = +prompt("¿Cuántos al día?", tipo === "horas" ? "7" : "8") || 1;
+  }
+  habitos().push({ id: uid("h"), nombre: n.trim(), tipo: tipo, meta: meta, ico: "•" });
+  guardar(); pintar();
 }
 
 function pintarInicio(l){
@@ -2286,6 +2544,8 @@ function pintar(){
     pintarProgreso(l);
   } else if (pestana === "ley"){
     pintarLey(l);
+  } else if (pestana === "dia"){
+    pintarMiDia(l);
   } else {
     /* Los videos van primero: es lo que Diego abre a mirar cada mañana.
        Si no hay ninguno en ese proyecto, la sección ni aparece. */
