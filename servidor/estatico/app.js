@@ -26,7 +26,7 @@ function ponerEscala(v){
 }
 ponerEscala(escalaGuardada());
 var est = { proyectos: [], items: [], nombre: "", finanzas: {}, fijos: [],
-            deseos: [], rueda: {}, habitos: [], dias: {} };
+            deseos: [], rueda: {}, habitos: [], habitosV: 0, dias: {} };
 var pestana = "inicio";
 
 var TIPOS = { meta: "Metas", pendiente: "Pendientes", texto: "Textos",
@@ -59,7 +59,7 @@ function _normalizar(d){
               _normalizar es la lista blanca del estado, no un simple relleno. */
            deseos: (d && d.deseos) || [],
            rueda: (d && d.rueda) || {}, habitos: (d && d.habitos) || [],
-           dias: (d && d.dias) || {} };
+           habitosV: (d && d.habitosV) || 0, dias: (d && d.dias) || {} };
 }
 
 function cargar(){
@@ -1025,15 +1025,34 @@ var AREAS = [
 ];
 
 var HABITOS_BASE = [
-  { id: "dormir",  nombre: "Dormir",            tipo: "horas",    meta: 7,  ico: "😴" },
   { id: "agua",    nombre: "Agua",              tipo: "contador", meta: 8,  ico: "💧" },
-  { id: "mover",   nombre: "Mover el cuerpo",   tipo: "si",       meta: 1,  ico: "🏃" },
-  { id: "pantalla",nombre: "Primera hora sin celular", tipo: "si", meta: 1, ico: "📵" },
-  { id: "leer",    nombre: "Leer o aprender 20 min",   tipo: "si", meta: 1, ico: "📖" }
+  { id: "dormir",  nombre: "Dormir",            tipo: "horas",    meta: 7,  ico: "😴" },
+  { id: "banarme", nombre: "Bañarme",           tipo: "si",       meta: 1,  ico: "🚿" },
+  { id: "emilia",  nombre: "Bañar a Emilia",    tipo: "si",       meta: 1,  ico: "👶" },
+  { id: "mover",   nombre: "Entrenar",          tipo: "si",       meta: 1,  ico: "🏃" },
+  { id: "leer",    nombre: "Leer",              tipo: "si",       meta: 1,  ico: "📖" },
+  { id: "correo",  nombre: "Revisar el correo", tipo: "si",       meta: 1,  ico: "📧" },
+  { id: "finanzas",nombre: "Actualizar finanzas", tipo: "si",     meta: 1,  ico: "💰" },
+  { id: "video",   nombre: "Subir el video de Mes Cero", tipo: "si", meta: 1, ico: "🎬" },
+  { id: "pantalla",nombre: "Primera hora sin celular",  tipo: "si", meta: 1, ico: "📵" }
 ];
+var HABITOS_V = 2;   // subir esto suma los nuevos sin tocar los suyos
 
 function habitos(){
-  if (!est.habitos || !est.habitos.length) est.habitos = JSON.parse(JSON.stringify(HABITOS_BASE));
+  if (!est.habitos || !est.habitos.length){
+    est.habitos = JSON.parse(JSON.stringify(HABITOS_BASE));
+    est.habitosV = HABITOS_V;
+  } else if ((est.habitosV || 1) < HABITOS_V){
+    /* Se añaden los que falten y NO se tocan los suyos: si borró uno a
+       propósito, volver a ponérselo cada vez que yo amplíe la lista sería
+       pelearme con él. Por eso la versión se guarda una sola vez. */
+    var hay = {};
+    est.habitos.forEach(function(h){ hay[h.id] = 1; });
+    HABITOS_BASE.forEach(function(h){
+      if (!hay[h.id]) est.habitos.push(JSON.parse(JSON.stringify(h)));
+    });
+    est.habitosV = HABITOS_V;
+  }
   return est.habitos;
 }
 function diaDe(f){ est.dias = est.dias || {}; return (est.dias[f] = est.dias[f] || {}); }
@@ -1118,6 +1137,81 @@ function dibujarRueda(valores, lado){
     svg.appendChild(c);
   });
   return svg;
+}
+
+/* El recuadro de Inicio. Existe porque entrar a otra pantalla para marcar
+   que te bañaste es exactamente el trámite que hace que nadie marque nada.
+   Acá se tacha de un toque, sin salir de la primera pantalla. */
+function widgetHoy(){
+  var hoy = hoyISO(), dia = diaDe(hoy), hs = habitos();
+  var caja = el("div", "ladohoy");
+  var cab = el("div", "lhcab");
+  var hechos = hs.filter(function(h){ return cumplido(h, +dia[h.id] || 0); }).length;
+  cab.appendChild(el("b", null, "Hoy"));
+  cab.appendChild(el("span", "lhn", hechos + "/" + hs.length));
+  var ir = el("button", "lhver", "ajustar");
+  ir.addEventListener("click", function(){ pestana = "dia"; pintar(); window.scrollTo(0,0); });
+  cab.appendChild(ir);
+  caja.appendChild(cab);
+
+  hs.forEach(function(h){
+    var v = +dia[h.id] || 0, ok = cumplido(h, v);
+
+    /* El agua va como vasos que se tocan, no como un +/-: ocho vasos
+       dibujados se leen de un vistazo y marcarlos cuesta un dedo. */
+    if (h.tipo === "contador" && h.meta <= 12){
+      var f = el("div", "lhfila agua");
+      f.appendChild(el("span", "lhico", h.ico || "•"));
+      var col = el("div", "lhmid");
+      col.appendChild(el("div", "lhnom" + (ok ? " ok" : ""), h.nombre));
+      var vasos = el("div", "lhvasos");
+      for (var i = 1; i <= h.meta; i++){
+        (function(n){
+          var b = el("button", "vaso" + (n <= v ? " lleno" : ""));
+          b.title = n + " de " + h.meta;
+          b.addEventListener("click", function(){
+            dia[h.id] = (v === n ? n - 1 : n); guardar(); pintar();
+          });
+          vasos.appendChild(b);
+        })(i);
+      }
+      col.appendChild(vasos);
+      f.appendChild(col);
+      f.appendChild(el("span", "lhcuenta", v + "/" + h.meta));
+      caja.appendChild(f);
+      return;
+    }
+
+    if (h.tipo === "horas"){
+      var f2 = el("div", "lhfila");
+      f2.appendChild(el("span", "lhico", h.ico || "•"));
+      f2.appendChild(el("div", "lhmid", null));
+      f2.lastChild.appendChild(el("div", "lhnom" + (ok ? " ok" : ""), h.nombre));
+      var acc = el("div", "lhacc");
+      [["−", -0.5], ["+", 0.5]].forEach(function(x){
+        var b = el("button", "lhb", x[0]);
+        b.addEventListener("click", function(){
+          dia[h.id] = Math.max(0, Math.round((v + x[1]) * 2) / 2); guardar(); pintar();
+        });
+        acc.appendChild(b);
+      });
+      acc.appendChild(el("span", "lhcuenta", v + "h"));
+      f2.appendChild(acc);
+      caja.appendChild(f2);
+      return;
+    }
+
+    var f3 = el("button", "lhfila toca" + (ok ? " ok" : ""));
+    f3.appendChild(el("span", "lhico", h.ico || "•"));
+    f3.appendChild(el("div", "lhmid", null));
+    f3.lastChild.appendChild(el("div", "lhnom" + (ok ? " ok" : ""), h.nombre));
+    f3.appendChild(el("span", "lhmk" + (ok ? " ok" : ""), ok ? "✓" : ""));
+    f3.addEventListener("click", function(){
+      dia[h.id] = ok ? 0 : 1; guardar(); pintar();
+    });
+    caja.appendChild(f3);
+  });
+  return caja;
 }
 
 function pintarMiDia(l){
@@ -1290,6 +1384,13 @@ function pintarInicio(l){
     r.appendChild(d);
   });
   l.appendChild(r);
+
+  var rej = el("div", "iniciogrid");
+  var col = el("div", "inicioppal");
+  rej.appendChild(col);
+  rej.appendChild(widgetHoy());
+  l.appendChild(rej);
+  l = col;              // de aquí abajo todo cuelga de la columna principal
 
   /* El tablero, delante cada mañana. Es el punto entero de la ley de
      atracción: si hay que ir a buscarlo, no se mira. */

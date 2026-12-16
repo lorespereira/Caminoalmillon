@@ -413,6 +413,49 @@
   .sinhora{font-family:var(--num); font-size:0.7188rem; font-weight:700; letter-spacing:.12em;
            text-transform:uppercase; color:var(--tenue); margin:0 0 8px}
 
+  /* ── el recuadro del día, en Inicio ── */
+  .iniciogrid{display:grid; gap:18px; align-items:start}
+  /* En el teléfono no existe "al costado": el recuadro va arriba del todo,
+     que es donde de verdad se mira. En pantalla ancha se va a la derecha. */
+  .ladohoy{order:-1}
+  @media(min-width:980px){
+    .iniciogrid{grid-template-columns:minmax(0,1fr) 336px}
+    .inicioppal{order:1} .ladohoy{order:2; position:sticky; top:14px}
+  }
+  .ladohoy{background:var(--hoja); border:1px solid var(--linea); border-radius:14px;
+           padding:8px 8px 10px}
+  .lhcab{display:flex; align-items:center; gap:9px; padding:8px 8px 10px}
+  .lhcab b{font-size:1.0625rem}
+  .lhn{font-family:var(--num); font-size:0.8125rem; font-weight:700; color:var(--tono);
+       background:var(--tono-claro); padding:3px 9px; border-radius:20px}
+  .lhver{margin-left:auto; background:transparent; border:0; color:var(--tenue);
+         font-family:var(--ui); font-size:0.8125rem; cursor:pointer}
+  .lhfila{display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+          background:transparent; border:0; border-radius:10px; padding:9px 8px;
+          font-family:inherit; color:var(--tinta); cursor:default}
+  .lhfila.toca{cursor:pointer}
+  .lhfila.toca:hover{background:var(--raya-suave)}
+  .lhico{flex:none; width:24px; text-align:center; font-size:1.125rem}
+  .lhmid{flex:1; min-width:0}
+  .lhnom{font-size:0.9375rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  /* Tachado al cumplirlo: es lo que pidió Diego y además es lo que hace que
+     dé gusto marcarlo. */
+  .lhnom.ok{text-decoration:line-through; color:var(--tenue)}
+  .lhmk{flex:none; width:26px; height:26px; border-radius:7px; border:1.5px solid var(--linea);
+        display:flex; align-items:center; justify-content:center; font-size:0.8125rem;
+        font-weight:700; color:#0F1A13}
+  .lhmk.ok{background:var(--listo); border-color:var(--listo)}
+  .lhacc{flex:none; display:flex; align-items:center; gap:5px}
+  .lhb{width:30px; height:30px; border-radius:8px; border:1.5px solid var(--linea);
+       background:transparent; color:var(--tinta); font-size:1.0625rem; font-weight:700;
+       cursor:pointer; padding:0; line-height:1}
+  .lhcuenta{flex:none; font-family:var(--num); font-size:0.8125rem; color:var(--tenue);
+            min-width:34px; text-align:right}
+  .lhvasos{display:flex; gap:4px; margin-top:5px; flex-wrap:wrap}
+  .vaso{width:20px; height:26px; border-radius:3px 3px 7px 7px; padding:0; cursor:pointer;
+        border:1.5px solid var(--linea); background:transparent}
+  .vaso.lleno{background:var(--tono); border-color:var(--tono)}
+
   /* ── mi día: la rueda y los hábitos ── */
   .ruedacaja{display:grid; grid-template-columns:1fr; gap:4px; background:var(--hoja);
         border:1px solid var(--linea); border-radius:16px; padding:18px; margin:0 0 12px}
