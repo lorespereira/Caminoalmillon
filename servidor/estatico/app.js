@@ -235,6 +235,14 @@ function pintarMenu(){
     titulos[pestana] || proyNombre(pestana) || "Camino al millón";
 }
 
+/* Lo que tiene hora va antes y en orden de reloj; lo que no, después y por
+   el orden manual de siempre. Una tarea sin hora no es una tarea de las 00:00. */
+function porHora(a, b){
+  var ha = a.hora || "", hb = b.hora || "";
+  if (ha !== hb) return ha && hb ? (ha < hb ? -1 : 1) : (ha ? -1 : 1);
+  return (a.orden || 0) - (b.orden || 0);
+}
+
 function tarjetaItem(it){
   var d = el("div", "tarjeta " + it.tipo + (it.estado === "hecha" ? " hecha" : ""));
 
@@ -1030,12 +1038,15 @@ function pintarAgenda(l){
       var cel = el("button", cls);
       cel.appendChild(el("div", "num", String(d)));
 
-      var deEse = conFecha(iso).sort(function(a,b){ return (a.orden||0)-(b.orden||0); });
+      var deEse = conFecha(iso).sort(porHora);
       deEse.slice(0, 3).forEach(function(it){
-        var ch = el("div", "chip" + (it.estado === "hecha" ? " listo" : ""), it.titulo);
+        var ch = el("div", "chip" + (it.estado === "hecha" ? " listo" : ""));
+        if (it.hora) ch.appendChild(el("span", "h", it.hora + " "));
+        ch.appendChild(document.createTextNode(it.titulo));
         ch.style.color = colorProy(it.proy || "x");
         ch.style.background = fondoProy(it.proy || "x");
-        ch.title = it.titulo + (it.cuerpo ? " · " + it.cuerpo : "");
+        ch.title = (it.hora ? it.hora + " · " : "") + it.titulo +
+                   (it.cuerpo ? " · " + it.cuerpo : "");
         cel.appendChild(ch);
       });
       if (deEse.length > 3) cel.appendChild(el("div", "masdia", "+" + (deEse.length - 3) + " más"));
@@ -1054,9 +1065,79 @@ function pintarAgenda(l){
   sel.appendChild(mas);
   l.appendChild(sel);
 
-  var lista = conFecha(diaSel).sort(function(a,b){ return (a.orden||0)-(b.orden||0); });
-  if (!lista.length) l.appendChild(el("div", "vacio", "Nada este día."));
-  else lista.forEach(function(it){ l.appendChild(tarjetaItem(it)); });
+  var lista = conFecha(diaSel).sort(porHora);
+  var sinH = lista.filter(function(x){ return !x.hora; });
+  var conH = lista.filter(function(x){ return x.hora; });
+
+  if (sinH.length){
+    if (conH.length) l.appendChild(el("div", "sinhora", "sin hora"));
+    sinH.forEach(function(it){ l.appendChild(tarjetaItem(it)); });
+  } else if (!conH.length){
+    l.appendChild(el("div", "vacio", "Nada este día. Toca una hora para agregar."));
+  }
+  l.appendChild(rejillaHoras(diaSel, conH));
+}
+
+/* La rejilla del día. Se muestra de 6 a 23 porque es la franja en la que él
+   trabaja, pero si hay algo fuera de ese rango la rejilla se estira hasta
+   incluirlo: una tarea agendada que no aparece es peor que una fila de más. */
+function rejillaHoras(iso, items){
+  var DESDE = 6, HASTA = 23;
+  items.forEach(function(it){
+    var h = parseInt(it.hora.slice(0, 2), 10);
+    if (!isNaN(h)){ DESDE = Math.min(DESDE, h); HASTA = Math.max(HASTA, h); }
+  });
+  var ahora = new Date();
+  var esHoy = iso === new Date(ahora.getTime() - ahora.getTimezoneOffset()*60000)
+                        .toISOString().slice(0,10);
+  var caja = el("div", "horas");
+
+  for (var h = DESDE; h <= HASTA; h++){
+    var hh = ("0" + h).slice(-2);
+    var cls = "horafila" + (h % 3 === 0 ? " pico" : "") +
+              (esHoy && h === ahora.getHours() ? " ahora" : "");
+    var fila = el("div", cls);
+    fila.appendChild(el("div", "horaet", hh + ":00"));
+    var cont = el("div", "horacont");
+
+    items.filter(function(it){ return it.hora.slice(0, 2) === hh; }).forEach(function(it){
+      var b = el("button", "horaitem" + (it.estado === "hecha" ? " hecha" : ""));
+      var mk = el("span", "mrk", it.estado === "hecha" ? "✓" : "");
+      mk.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        editar(it.id, "estado", it.estado === "hecha" ? "pendiente" : "hecha");
+      });
+      b.appendChild(mk);
+      b.appendChild(el("span", "txt", it.hora + "  " + it.titulo));
+      if (it.proy) b.appendChild(el("span", "pr", proyNombre(it.proy)));
+      b.addEventListener("click", function(){ editarHora(it); });
+      cont.appendChild(b);
+    });
+
+    var mas = el("button", "horamas", "+");
+    (function(hora){
+      mas.addEventListener("click", function(){ nuevoItem("", "pendiente", iso, hora); });
+    })(hh + ":00");
+    cont.appendChild(mas);
+
+    fila.appendChild(cont);
+    caja.appendChild(fila);
+  }
+  return caja;
+}
+
+/* Tocar una tarea de la rejilla deja cambiarle la hora o quitársela. Sin esto
+   habría que borrarla y volver a crearla solo para moverla media hora. */
+function editarHora(it){
+  var v = prompt("¿A qué hora?  (vacío = quitar la hora)\n\n" + it.titulo, it.hora || "");
+  if (v === null) return;
+  v = v.trim();
+  if (v && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)){
+    alert("La hora va como 08:30 o 14:00.");
+    return;
+  }
+  editar(it.id, "hora", v);
+  pintar();
 }
 
 var mesFin = null;
@@ -2046,12 +2127,13 @@ function borrar(id){
   guardar(); pintar();
 }
 var pendienteNuevo = null;
-function nuevoItem(pid, tipo, fecha){
-  pendienteNuevo = { proy: pid, tipo: tipo, fecha: fecha || "" };
+function nuevoItem(pid, tipo, fecha, hora){
+  pendienteNuevo = { proy: pid, tipo: tipo, fecha: fecha || "", hora: hora || "" };
   document.getElementById("nTit").textContent = "Agregar en " + TIPOS[tipo];
   document.getElementById("nTitulo").value = "";
   document.getElementById("nCuerpo").value = "";
   document.getElementById("nFecha").value = pendienteNuevo.fecha || "";
+  document.getElementById("nHora").value = pendienteNuevo.hora || "";
   document.getElementById("dNuevo").showModal();
 }
 document.getElementById("dNuevo").addEventListener("close", function(){
@@ -2061,7 +2143,8 @@ document.getElementById("dNuevo").addEventListener("close", function(){
   var max = est.items.reduce(function(m,x){ return Math.max(m, x.orden||0); }, 0);
   est.items.push({ id: uid(), proy: pendienteNuevo.proy, tipo: pendienteNuevo.tipo,
     titulo: t, cuerpo: document.getElementById("nCuerpo").value, estado: "pendiente",
-    fecha: document.getElementById("nFecha").value || "", orden: max + 10 });
+    fecha: document.getElementById("nFecha").value || "",
+    hora: document.getElementById("nHora").value || "", orden: max + 10 });
   pendienteNuevo = null;
   guardar(); pintar();
 });

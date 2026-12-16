@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Camino al millón</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#1B2A5B">
+<meta name="theme-color" content="#0D0E11">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/estatico/icon-192.png">
 <link rel="icon" href="/estatico/favicon-64.png">
@@ -18,22 +18,30 @@
        agranda la interfaz entera sin tocar una sola regla. El menú
        deja elegir entre 1, 1.15 y 1.3. */
     --escala:1;
-    --fondo:#F6F5F2; --hoja:#FFFFFF; --tinta:#1B1D22; --tenue:#6A6E78;
-    --raya:#E2E1DC; --raya-suave:#EFEEEA; --linea:#DAD8D2; --linea-f:#C3C0B8; --cebra:#FAFAF8;
-    --tono:#39418C; --tono-claro:#E8E9F4; --marino:#1B2A5B;
-    --ambar:#B5721F; --ambar-claro:#FBF0DC;
-    --listo:#2F6B45; --listo-claro:#E9F2EC;
+
+    /* Negro y oro, los colores del icono. Los tres oros salen literalmente
+       de hacer_icono.py: ORO (232,178,92), ORO_MEDIO (168,127,60) y
+       ORO_HONDO (111,85,41). El negro del fondo es un punto más hondo que
+       el del icono para que el icono no se funda con la pantalla.
+       NO hay bloque de modo claro: la app es negra siempre, como el logo. */
+    --fondo:#0D0E11; --hoja:#16181D; --tinta:#F1ECE2; --tenue:#968E80;
+    --raya:#292C33; --raya-suave:#1D1F25; --linea:#2E313A; --linea-f:#3B3F49;
+    --cebra:#1A1C22;
+
+    /* El oro hace de color principal: es el acento, el foco y lo marcado. */
+    --tono:#E8B25C; --tono-claro:#2A2217; --marino:#201A10;
+    --ambar:#D98E3C; --ambar-claro:#2C2113;
+
+    /* El verde se queda: "hecho" tiene que distinguirse del oro de un
+       vistazo, y sobre negro un verde apagado se lee bien. */
+    --listo:#6FC98D; --listo-claro:#16261C;
+
+    /* Ancho útil. Antes eran 680 px fijos y en la laptop quedaba una
+       columna flaca en medio de la pantalla con todo el resto vacío. */
+    --ancho:1500px;
+
     --ui:"Outfit",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
     --num:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
-  }
-  @media (prefers-color-scheme:dark){
-    :root{
-      --fondo:#131419; --hoja:#1C1E25; --tinta:#ECEDF2; --tenue:#9498A4;
-      --raya:#2B2E37; --raya-suave:#23252C; --linea:#30343E; --linea-f:#3C414E; --cebra:#1F222A;
-      --tono:#4E5CB8; --tono-claro:#1E2238; --marino:#141B36;
-      --ambar:#E0A95C; --ambar-claro:#2A2114;
-      --listo:#7FC396; --listo-claro:#17251B;
-    }
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0}
@@ -123,8 +131,8 @@
   .pfresco{display:flex; align-items:center; gap:12px; flex-wrap:wrap;
         font-size:0.8125rem; color:var(--tenue); margin:0 0 12px}
   .pfresco span{flex:1 1 auto}
-  .pnivel{background:linear-gradient(135deg,var(--marino),var(--tono));
-        border-radius:16px; padding:20px 22px; margin:0 0 14px; color:#fff;
+  .pnivel{background:linear-gradient(135deg,var(--tono),#C98F3A);
+        border-radius:16px; padding:20px 22px; margin:0 0 14px; color:#1A1509;
         display:grid; grid-template-columns:1fr auto; gap:4px 12px}
   .pnlabel{font-size:0.8125rem; opacity:.75; letter-spacing:.06em; text-transform:uppercase}
   .pnnombre{font-size:1.625rem; font-weight:600; line-height:1.15}
@@ -132,10 +140,10 @@
   .pnxp b{display:block; font-family:var(--num); font-size:1.75rem}
   .pnxp span{font-size:0.75rem; opacity:.75}
   .pnsig{grid-column:1/-1; font-size:0.875rem; opacity:.85; margin-top:2px}
-  .pbarra{grid-column:1/-1; height:9px; border-radius:9px; background:rgba(255,255,255,.22);
+  .pbarra{grid-column:1/-1; height:9px; border-radius:9px; background:rgba(26,21,9,.22);
         overflow:hidden; margin-top:10px}
   .pbarra.chica{height:7px; background:var(--raya); margin-top:8px}
-  .pbarra-in{height:100%; border-radius:9px; background:#fff; transition:width .5s ease}
+  .pbarra-in{height:100%; border-radius:9px; background:#1A1509; transition:width .5s ease}
   .pbarra-in.deuda{background:var(--listo)}
   .pdos{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin:0 0 16px}
   .pcaja{background:var(--hoja); border:1px solid var(--linea); border-radius:14px; padding:16px 18px}
@@ -192,15 +200,15 @@
 
   /* ── barra superior (solo en pantalla angosta) ── */
   .barra{position:sticky; top:0; z-index:30; display:flex; align-items:center; gap:12px;
-         background:var(--marino); color:#fff; padding:env(safe-area-inset-top) 14px 0;
+         background:var(--marino); color:var(--tono); padding:env(safe-area-inset-top) 14px 0;
          height:calc(54px + env(safe-area-inset-top))}
-  .hamb{background:transparent; border:0; color:#fff; font-size:1.5rem; line-height:1;
+  .hamb{background:transparent; border:0; color:var(--tono); font-size:1.5rem; line-height:1;
         padding:6px 4px; cursor:pointer}
   .btitulo{font-size:1.125rem; font-weight:600}
 
   /* ── menú lateral ── */
   .menu{position:fixed; top:0; left:0; bottom:0; width:238px; z-index:40;
-        background:var(--marino); color:#C9CEE6; overflow-y:auto;
+        background:#121318; color:var(--tenue); overflow-y:auto; border-right:1px solid var(--linea);
         padding:env(safe-area-inset-top) 0 24px;
         transform:translateX(-100%); transition:transform .22s ease}
   .menu.abierto{transform:none}
@@ -210,22 +218,22 @@
 
   .menu .marca{display:flex; align-items:center; gap:11px; padding:18px 16px 16px}
   .menu .marca .moneda{flex:none; width:38px; height:38px; border-radius:50%;
-      background:#F2C57C; color:var(--marino); display:flex; align-items:center;
+      background:var(--tono); color:#1A1509; display:flex; align-items:center;
       justify-content:center; font-family:Georgia,serif; font-weight:700; font-size:1.1875rem}
-  .menu .marca b{display:block; color:#fff; font-size:1.125rem; font-weight:700; line-height:1.1}
-  .menu .marca span{display:block; font-size:0.875rem; color:#8E97C0}
+  .menu .marca b{display:block; color:var(--tinta); font-size:1.125rem; font-weight:700; line-height:1.1}
+  .menu .marca span{display:block; font-size:0.875rem; color:var(--tenue)}
 
   .menu nav{display:flex; flex-direction:column; padding:0 10px; gap:2px}
   .menu .sep{font-family:var(--num); font-size:0.7188rem; font-weight:700; letter-spacing:.16em;
-             color:#6B74A0; padding:16px 8px 6px}
+             color:var(--tenue); opacity:.7; padding:16px 8px 6px}
   .menu a{display:flex; align-items:center; gap:11px; padding:10px 10px; border-radius:7px;
-          color:#C9CEE6; text-decoration:none; font-size:1.0312rem; font-weight:500; cursor:pointer}
-  .menu a:hover{background:rgba(255,255,255,.07); color:#fff}
-  .menu a.viva{background:var(--tono); color:#fff; font-weight:600}
+          color:var(--tinta); text-decoration:none; font-size:1.0312rem; font-weight:500; cursor:pointer}
+  .menu a:hover{background:rgba(232,178,92,.10); color:var(--tono)}
+  .menu a.viva{background:var(--tono); color:#1A1509; font-weight:600}
   .menu a .ico{flex:none; width:20px; text-align:center}
   .menu a .cuenta{margin-left:auto; font-family:var(--num); font-size:0.8125rem; font-weight:700;
                   opacity:.7}
-  .menu a.tenue{color:#8E97C0; font-size:0.9688rem}
+  .menu a.tenue{color:var(--tenue); font-size:0.9688rem}
   .menu .versionpie{font-family:var(--num); font-size:0.7188rem; color:#5B6490;
                     padding:18px 10px 4px; letter-spacing:.08em}
 
@@ -255,22 +263,22 @@
   /* ── cabecera y pestañas ── */
   .tope{position:sticky; top:0; z-index:5; background:var(--fondo);
         padding-top:env(safe-area-inset-top); border-bottom:1px solid var(--raya)}
-  .tope .dentro{max-width:680px; margin:0 auto; padding:14px 16px 0}
+  .tope .dentro{max-width:var(--ancho); margin:0 auto; padding:14px 16px 0}
   .fecha{font-family:var(--num); font-size:0.7812rem; font-weight:700; letter-spacing:.14em;
          text-transform:uppercase; color:var(--tono)}
   h1{font-size:1.5rem; font-weight:700; letter-spacing:-.02em; margin:2px 0 11px}
   .pestanas{display:flex; gap:7px; overflow-x:auto; padding:0 16px 11px;
-            max-width:680px; margin:0 auto; scrollbar-width:none}
+            max-width:var(--ancho); margin:0 auto; scrollbar-width:none}
   .pestanas::-webkit-scrollbar{display:none}
   .pestanas button{flex:none; border:1px solid var(--raya); background:var(--hoja);
       color:var(--tenue); font-family:var(--ui); font-size:0.9688rem; font-weight:600;
       padding:8px 13px; border-radius:20px; cursor:pointer; white-space:nowrap}
-  .pestanas button.viva{background:var(--tono); border-color:var(--tono); color:#fff}
+  .pestanas button.viva{background:var(--tono); border-color:var(--tono); color:#1A1509}
   .pestanas button .n{font-family:var(--num); font-size:0.8125rem; opacity:.75; margin-left:5px}
 
-  .hoja-c{max-width:680px; margin:0 auto; padding:18px 16px 70px}
+  .hoja-c{max-width:var(--ancho); margin:0 auto; padding:18px 16px 70px}
   /* Una hoja de cálculo en 680px es una hoja de cálculo ilegible. */
-  .hoja-c.ancha{max-width:1320px}
+  .hoja-c.ancha{max-width:var(--ancho)}
 
   h2{font-family:var(--num); font-size:0.7812rem; font-weight:700; letter-spacing:.14em;
      text-transform:uppercase; color:var(--tenue); margin:26px 0 9px;
@@ -285,7 +293,7 @@
   .tarjeta.hecha{opacity:.55}
   .tarjeta .marca{flex:none; width:22px; height:22px; margin-top:1px; border-radius:4px;
       border:1.5px solid var(--raya); background:transparent; cursor:pointer; padding:0;
-      display:flex; align-items:center; justify-content:center; color:#fff;
+      display:flex; align-items:center; justify-content:center; color:#0F1A13;
       font-family:var(--num); font-size:0.9375rem; font-weight:700; line-height:1}
   .tarjeta.hecha .marca{background:var(--listo); border-color:var(--listo)}
   .tarjeta .cuerpo{flex:1; min-width:0}
@@ -311,7 +319,7 @@
   .tarjeta.texto button{border:1px solid var(--raya); background:transparent; color:var(--tono);
       font-family:var(--num); font-size:0.8125rem; font-weight:700; padding:8px 12px;
       border-radius:4px; cursor:pointer; min-height:38px}
-  .tarjeta.texto button.ok{background:var(--listo); border-color:var(--listo); color:#fff}
+  .tarjeta.texto button.ok{background:var(--listo); border-color:var(--listo); color:#0F1A13}
 
   .hoy1{background:var(--hoja); border:1px solid var(--raya); border-top:3px solid var(--ambar);
         border-radius:6px; padding:19px; margin-bottom:14px}
@@ -321,7 +329,7 @@
   .hoy1 .n{font-size:0.9688rem; color:var(--tenue); margin-top:6px; white-space:pre-wrap}
   .hoy1 .p{font-size:0.9375rem; color:var(--tenue); margin-top:9px}
   .hoy1 .b{display:block; width:100%; margin-top:15px; padding:14px; border:0; border-radius:6px;
-           background:var(--tono); color:#fff; font-family:var(--ui); font-size:1.125rem;
+           background:var(--tono); color:#1A1509; font-family:var(--ui); font-size:1.125rem;
            font-weight:600; cursor:pointer}
 
   .avance{display:flex; align-items:center; gap:11px; font-family:var(--num);
@@ -365,6 +373,46 @@
   .chip .h{opacity:.65}
   .masdia{font-family:var(--num); font-size:0.7188rem; color:var(--tenue); padding-left:4px}
 
+  /* ── el día por horas ── */
+  .cuando2{display:flex; gap:10px; margin-top:12px}
+  .cuando2 label{flex:1; display:block; font-size:0.8125rem; color:var(--tenue)}
+  .cuando2 label span{opacity:.6}
+  .cuando2 input{width:100%; margin-top:5px; padding:11px 12px; font-family:var(--ui);
+        font-size:1rem; border:1.5px solid var(--linea); border-radius:10px;
+        background:var(--fondo); color:var(--tinta)}
+  .horas{border:1px solid var(--raya); border-radius:10px; background:var(--hoja);
+         overflow:hidden; margin-bottom:18px}
+  .horafila{display:grid; grid-template-columns:72px 1fr; border-top:1px solid var(--raya-suave);
+            min-height:52px}
+  .horafila:first-child{border-top:0}
+  /* Las horas en punto se marcan un poco: de un vistazo se ve dónde está la
+     mañana y dónde la tarde sin tener que leer cada número. */
+  .horafila.pico{background:var(--raya-suave)}
+  .horaet{font-family:var(--num); font-size:0.75rem; font-weight:700; color:var(--tenue);
+          padding:9px 0 0 12px; letter-spacing:.04em}
+  .horafila.ahora .horaet{color:var(--tono)}
+  .horafila.ahora{box-shadow:inset 3px 0 0 var(--tono)}
+  .horacont{padding:6px 10px 6px 0; display:flex; flex-direction:column; gap:5px;
+            justify-content:center}
+  .horamas{align-self:flex-start; background:transparent; border:1px dashed var(--linea);
+           color:var(--tenue); font-family:var(--ui); font-size:0.8125rem; padding:5px 11px;
+           border-radius:7px; cursor:pointer; opacity:0; transition:opacity .15s}
+  .horafila:hover .horamas,.horamas:focus{opacity:1}
+  @media(hover:none){ .horamas{opacity:.55} }
+  .horaitem{display:flex; align-items:center; gap:9px; background:var(--tono-claro);
+            border-left:3px solid var(--tono); border-radius:0 7px 7px 0; padding:8px 11px;
+            cursor:pointer; text-align:left; width:100%; font-family:var(--ui);
+            font-size:0.9375rem; color:var(--tinta)}
+  .horaitem.hecha{opacity:.45; text-decoration:line-through}
+  .horaitem .mrk{flex:none; width:18px; height:18px; border-radius:4px;
+            border:1.5px solid var(--tono); display:flex; align-items:center;
+            justify-content:center; font-size:0.75rem; color:#1A1509}
+  .horaitem.hecha .mrk{background:var(--listo); border-color:var(--listo)}
+  .horaitem .txt{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .horaitem .pr{font-size:0.75rem; color:var(--tenue); flex:none}
+  .sinhora{font-family:var(--num); font-size:0.7188rem; font-weight:700; letter-spacing:.12em;
+           text-transform:uppercase; color:var(--tenue); margin:0 0 8px}
+
   .diasel{font-family:var(--num); font-size:0.7812rem; font-weight:700; letter-spacing:.12em;
           text-transform:uppercase; color:var(--tenue); margin:24px 0 9px;
           display:flex; align-items:center; gap:9px}
@@ -378,9 +426,9 @@
      menú lateral, y el estilo de la caja se les aplicaba encima. */
   .ctabox{background:var(--hoja); border:1px solid var(--linea-f); border-radius:7px;
           margin-bottom:16px; overflow:hidden; box-shadow:0 1px 2px rgba(0,0,0,.04)}
-  .ctabox > h3{margin:0; padding:14px 17px; background:var(--marino); color:#fff;
+  .ctabox > h3{margin:0; padding:14px 17px; background:var(--marino); color:var(--tono);
                font-size:1.125rem; font-weight:700; display:flex; align-items:center; gap:10px}
-  .ctabox > h3 .x{margin-left:auto; background:transparent; border:0; color:#8E97C0;
+  .ctabox > h3 .x{margin-left:auto; background:transparent; border:0; color:var(--tenue);
                   cursor:pointer; font-family:var(--num); font-size:1.0625rem}
   .ctabox > h3 .pct{font-family:var(--num); font-size:0.8125rem; font-weight:700;
                     background:rgba(255,255,255,.14); padding:3px 8px; border-radius:20px}
@@ -567,7 +615,7 @@
   .dlg .acc{display:flex; gap:9px; justify-content:flex-end; margin-top:4px}
   .dlg .acc button{padding:11px 16px; font-size:1.0rem; font-weight:600; border:0;
                    border-radius:5px; cursor:pointer}
-  .dlg .acc .ok{background:var(--tono); color:#fff}
+  .dlg .acc .ok{background:var(--tono); color:#1A1509; font-weight:600}
   .dlg .acc .no{background:var(--raya-suave); color:var(--tenue)}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -597,7 +645,10 @@
   <h3 id="nTit">Agregar</h3>
   <input id="nTitulo" placeholder="Título" required>
   <textarea id="nCuerpo" placeholder="Detalle (opcional)"></textarea>
-  <input id="nFecha" type="date">
+  <div class="cuando2">
+    <label>Día<input id="nFecha" type="date"></label>
+    <label>Hora <span>opcional</span><input id="nHora" type="time"></label>
+  </div>
   <div class="acc"><button type="submit" class="no" value="x">Cancelar</button>
     <button type="submit" class="ok" value="ok">Agregar</button></div>
 </form></dialog>
