@@ -248,6 +248,11 @@ function porHora(a, b){
 }
 
 function tarjetaItem(it){
+  /* Una meta se dibuja igual esté donde esté. Antes, en la sección de su
+     proyecto salía como texto plano y los números solo se podían tocar en
+     la pantalla Objetivos: Diego daba por hecho que no eran editables. */
+  if (it.tipo === "meta") return filaObjetivo(it);
+
   var d = el("div", "tarjeta " + it.tipo + (it.estado === "hecha" ? " hecha" : ""));
 
   if (it.tipo === "texto"){
@@ -1712,6 +1717,16 @@ function tablaFin(cuenta, lado, repintar, registrar){
 /* Los objetivos no son una lista nueva: son las metas que ya tiene en cada
    proyecto, con tres números encima (dónde está, a dónde va, para cuándo).
    Van en el propio item, así que viajan por la hoja como cualquier otro campo. */
+/* ¿Esta meta la mueve el puente solo? Hace falta saberlo para avisarlo en
+   pantalla: una cifra que cambia sola sin decirlo parece un fallo. */
+function fuenteDe(m){
+  if (m.manual) return null;
+  var t = _plano(m.titulo);
+  for (var i = 0; i < FUENTE_METAS.length; i++)
+    if (t.indexOf(FUENTE_METAS[i][0]) !== -1) return FUENTE_METAS[i][1];
+  return null;
+}
+
 function metasMedibles(){
   return est.items.filter(function(i){ return i.tipo === "meta"; })
     .sort(function(a, b){
@@ -1804,6 +1819,10 @@ function aplicarMetricas(d){
         v = +_campoHondo(origen, f[2]);
       }
       if (v == null || isNaN(v)) return;
+      /* Si Diego la puso a mano, no se le pisa. Antes el puente le borraba
+         el número en la siguiente vuelta, sin avisar: por eso parecía que
+         la meta "no se dejaba cambiar". */
+      if (m.manual) return;
       if (Math.abs((+m.actual || 0) - v) < 0.005) return;
       if (m.desde == null || m.desde === "") m.desde = m.actual || 0;
       m.hist = (m.hist || []).concat([{ f: hoyISO(), v: v }]).slice(-40);
@@ -1852,12 +1871,16 @@ function traerMetricas(opciones){
 
 /* El botón de Objetivos: igual que el automático pero sin freno y
    contando en voz alta lo que cambió. */
+/* Sin botón se consulta en silencio: lo llama también el "volver a
+   automática" de una meta suelta, donde no hay botón que poner en espera
+   ni tiene sentido soltarle un alert con el resumen de todas. */
 function actualizarMetas(boton){
-  var antes = boton.textContent;
-  boton.textContent = "consultando…"; boton.disabled = true;
-  traerMetricas({ aLaFuerza: true }).then(function(r){
-    boton.textContent = antes; boton.disabled = false;
+  var antes = boton ? boton.textContent : "";
+  if (boton){ boton.textContent = "consultando…"; boton.disabled = true; }
+  return traerMetricas({ aLaFuerza: true }).then(function(r){
+    if (boton){ boton.textContent = antes; boton.disabled = false; }
     if (!r) return;
+    if (!boton){ pintar(); return; }
     if (r.error){ alert("No se pudo consultar: " + r.error); return; }
     var msg = r.cambios.length
       ? "Actualizadas " + r.cambios.length + ":\n\n" + r.cambios.map(function(c){
@@ -1939,6 +1962,28 @@ function filaObjetivo(m){
   });
   izq.appendChild(nom);
   if (m.cuerpo) izq.appendChild(el("div", "nota", m.cuerpo));
+
+  /* Decir de dónde sale el número. Una cifra que cambia sola sin avisar
+     parece un fallo; y una que Diego escribió y el puente revirtió en la
+     vuelta siguiente es peor: parece que la meta no se deja editar. */
+  var marca = el("div", "obmarca");
+  function pintarMarca(){
+    marca.textContent = "";
+    var f = fuenteDe(m);
+    if (f){
+      var a = el("span", "obauto", "se actualiza sola · " + f);
+      a.title = "Lo trae el puente. Si escribes el número a mano, se queda el tuyo.";
+      marca.appendChild(a);
+    } else if (m.manual){
+      var v = el("button", "obvolver", "↻ volver a automática");
+      v.addEventListener("click", function(){
+        m.manual = false; guardar(); pintarMarca(); actualizarMetas();
+      });
+      marca.appendChild(v);
+    }
+  }
+  pintarMarca();
+  izq.appendChild(marca);
   fila.appendChild(izq);
 
   var barra, pieTxt;
@@ -1969,6 +2014,8 @@ function filaObjetivo(m){
       if (clave === "actual" && cambio && v !== ""){
         if (m.desde == null || m.desde === "") m.desde = m.actual != null ? m.actual : 0;
         m.hist = (m.hist || []).concat([{ f: hoyISO(), v: v }]).slice(-40);
+        /* Lo escrito a mano manda: si no, el puente lo revertía solo. */
+        if (fuenteDe(m)) m.manual = true;
       }
       m[clave] = v;
       inp.value = v === "" ? "" : nf(v);
@@ -1980,6 +2027,7 @@ function filaObjetivo(m){
 
   fila.appendChild(cifra("hoy", "actual"));
   fila.appendChild(cifra("meta", "objetivo"));
+
 
   var zona = el("div", "obbarra");
   var linea = el("div", "linea");
@@ -2005,6 +2053,11 @@ function filaObjetivo(m){
   inFe.addEventListener("change", function(){ m.hasta = inFe.value; guardar(); pintar(); });
   fe.appendChild(inFe);
   fila.appendChild(fe);
+
+  var qt = el("button", "obx", "×");
+  qt.title = "Borrar esta meta";
+  qt.addEventListener("click", function(){ borrar(m.id); });
+  fila.appendChild(qt);
 
   refrescar();
   return fila;
