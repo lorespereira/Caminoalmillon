@@ -949,10 +949,32 @@ function fondoDeseo(nodo, d){
   nodo.appendChild(el("div", "velo2"));
 }
 
+/* El tamaño y el color de cada pieza salen del id, no del azar: así el
+   tablero se ve igual cada vez que se abre. Un collage que se recoloca solo
+   en cada visita marea y deja de reconocerse. */
+function semilla(s){
+  var h = 0;
+  for (var i = 0; i < (s || "").length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+var PALETAS = [["#15161A", "#E8B25C"], ["#E8B25C", "#1A1509"],
+               ["#2A2217", "#F1ECE2"], ["#1F2127", "#D98E3C"]];
+
 function tarjetaDeseo(d){
   var a = avanceDeseo(d);
-  var b = el("button", "deseo" + (d.logrado ? " logrado" : ""));
-  fondoDeseo(b, d);
+  var s = semilla(d.id || d.titulo);
+  var forma = ["", "", "", " ancho", " alto", " grande"][s % 6];
+  var b = el("button", "deseo" + forma + (d.logrado ? " logrado" : "") +
+                       (d.foto ? "" : " letras"));
+  if (d.foto){
+    fondoDeseo(b, d);
+  } else {
+    /* Sin foto no es un hueco: es una pieza de solo tipografía, que en un
+       tablero de verdad conviven con las fotos. */
+    var pal = PALETAS[s % PALETAS.length];
+    b.style.background = pal[0];
+    b.style.color = pal[1];
+  }
   if (d.logrado) b.appendChild(el("div", "sello", "logrado"));
   else if (a == null) b.appendChild(el("div", "pct falta", "ponle pasos"));
   else b.appendChild(el("div", "pct", Math.round(a * 100) + "%"));
@@ -960,6 +982,7 @@ function tarjetaDeseo(d){
   c.appendChild(el("div", "tt", d.titulo || ""));
   if (d.porque) c.appendChild(el("div", "pq", d.porque));
   b.appendChild(c);
+  if (!d.foto) c.style.color = "inherit";
   var ba = el("div", "barra");
   var in_ = el("i"); in_.style.width = (avanceOcero(d) * 100) + "%";
   ba.appendChild(in_); b.appendChild(ba);
