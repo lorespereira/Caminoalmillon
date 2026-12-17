@@ -2269,8 +2269,15 @@ function colorAvance(p){
 var FUENTE_METAS = [
   ["resenas de google", "clinica", "resenas"],
   ["facturar", "clinica", "ingresos_mes"],
-  ["cobrar", "clinica", "por_cobrar_cobrado"],
-  ["cerrar 7 de los 14", "clinica", "propuestas_cerradas"],
+  /* "cobrar" se fue el 17-dic. Se alimentaba de por_cobrar, y Diego aclaró
+     que ese número NO es deuda cobrable: son saldos de presupuestos que se
+     pagan conforme avanza el tratamiento, más pacientes sin confirmar. Una
+     meta que se mueve sola con una cifra que no significa lo que dice es
+     peor que una meta a mano. */
+  ["cerrar presupuestos", "clinica", "propuestas_cerradas"],
+  /* La cifra que de verdad mide Mes Cero: cuánta gente puso SUS cifras.
+     Las visitas se pueden inflar con un robot; esta no. */
+  ["pone sus cifras", "mescero", "embudo.propias"],
   ["llegar a s/ 1,727 vendidos", "essenza", "vendido"],
   ["gift cards", "clinica", "giftcards"],
   ["plan sonrisa", "clinica", "membresias"],
