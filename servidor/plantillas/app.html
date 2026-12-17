@@ -572,6 +572,14 @@
         transition:width .45s ease}
   .deseo.logrado{box-shadow:0 0 0 2px var(--tono)}
   .deseo.logrado .img,.deseo.logrado .sinfoto{filter:saturate(1.15)}
+  .deseoed{position:absolute; left:10px; bottom:10px; font-size:0.6875rem;
+        font-weight:600; letter-spacing:.04em; background:rgba(13,14,17,.72);
+        color:#F1ECE2; padding:5px 11px; border-radius:20px; opacity:.55}
+  .deseo:hover .deseoed{opacity:1}
+  .deseo.letras .deseoed{background:rgba(0,0,0,.2); color:currentColor}
+  /* Con el botón abajo a la izquierda, el texto necesita sitio para no
+     quedar debajo de él. */
+  .deseo .cont{padding-bottom:44px}
   .deseo .sello{position:absolute; top:10px; left:10px; background:var(--tono);
         color:#1A1509; font-size:0.6875rem; font-weight:700; letter-spacing:.07em;
         text-transform:uppercase; padding:4px 10px; border-radius:20px}

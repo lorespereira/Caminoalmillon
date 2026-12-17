@@ -987,6 +987,11 @@ function tarjetaDeseo(d){
   var in_ = el("i"); in_.style.width = (avanceOcero(d) * 100) + "%";
   ba.appendChild(in_); b.appendChild(ba);
   b.addEventListener("click", function(){ abrirDeseo(d.id); });
+
+  /* Botón propio y visible. Tocar la pieza ya abría el editor, pero nada lo
+     decía: en un tablero uno espera mirar, no que todo sea un botón. */
+  var ed = el("span", "deseoed", "editar");
+  b.appendChild(ed);
   return b;
 }
 
