@@ -917,12 +917,16 @@ function seccionVideos(pid){
  * marcando. Un número que uno mismo se pone sin que nada lo respalde deja de
  * significar algo en una semana.
  */
+/* null = no se puede medir todavía. Diecisiete de los veintitrés deseos no
+   tenían pasos y todos marcaban 0 %: el tablero se leía como un fracaso y el
+   promedio no significaba nada. Sin pasos no hay porcentaje, hay un aviso. */
 function avanceDeseo(d){
   if (d.logrado) return 1;
   var ps = d.pasos || [];
-  if (!ps.length) return 0;
+  if (!ps.length) return null;
   return ps.filter(function(x){ return x.ok; }).length / ps.length;
 }
+function avanceOcero(d){ var a = avanceDeseo(d); return a == null ? 0 : a; }
 
 function fondoDeseo(nodo, d){
   if (d.foto){
@@ -942,13 +946,14 @@ function tarjetaDeseo(d){
   var b = el("button", "deseo" + (d.logrado ? " logrado" : ""));
   fondoDeseo(b, d);
   if (d.logrado) b.appendChild(el("div", "sello", "logrado"));
+  else if (a == null) b.appendChild(el("div", "pct falta", "ponle pasos"));
   else b.appendChild(el("div", "pct", Math.round(a * 100) + "%"));
   var c = el("div", "cont");
   c.appendChild(el("div", "tt", d.titulo || ""));
   if (d.porque) c.appendChild(el("div", "pq", d.porque));
   b.appendChild(c);
   var ba = el("div", "barra");
-  var in_ = el("i"); in_.style.width = (a * 100) + "%";
+  var in_ = el("i"); in_.style.width = (avanceOcero(d) * 100) + "%";
   ba.appendChild(in_); b.appendChild(ba);
   b.addEventListener("click", function(){ abrirDeseo(d.id); });
   return b;
@@ -975,13 +980,17 @@ function pintarLey(l){
   }
 
   var logrados = ds.filter(function(d){ return d.logrado; }).length;
-  var media = ds.reduce(function(s, d){ return s + avanceDeseo(d); }, 0) / ds.length;
+  var medibles = ds.filter(function(d){ return avanceDeseo(d) != null; });
+  var media = medibles.length
+    ? medibles.reduce(function(s, d){ return s + avanceDeseo(d); }, 0) / medibles.length : 0;
   var tot = el("div", "leytotal");
-  tot.appendChild(el("div", "n", Math.round(media * 100) + "%"));
+  tot.appendChild(el("div", "n", medibles.length ? Math.round(media * 100) + "%" : "—"));
   var dd = el("div", "d");
   dd.appendChild(el("b", null, ds.length + (ds.length === 1 ? " cosa" : " cosas") +
     " en camino · " + logrados + (logrados === 1 ? " lograda" : " logradas")));
-  dd.appendChild(el("span", null, "Léelas en voz alta. En presente. Todos los días."));
+  dd.appendChild(el("span", null, medibles.length < ds.length
+    ? (ds.length - medibles.length) + " sin pasos todavía · el avance sale de los pasos"
+    : "Léelas en voz alta. En presente. Todos los días."));
   tot.appendChild(dd);
   l.appendChild(tot);
 
@@ -990,7 +999,7 @@ function pintarLey(l){
   var g = el("div", "leygrid");
   ds.slice().sort(function(a, b){
     if (!!a.logrado !== !!b.logrado) return a.logrado ? 1 : -1;
-    return avanceDeseo(b) - avanceDeseo(a);
+    return avanceOcero(b) - avanceOcero(a);
   }).forEach(function(d){ g.appendChild(tarjetaDeseo(d)); });
   l.appendChild(g);
 }
@@ -1218,6 +1227,15 @@ function pintarMiDia(l){
   var hoy = hoyISO();
   est.rueda = est.rueda || {};
   var val = est.rueda.areas = est.rueda.areas || {};
+  /* Las ocho barras arrancaban en 0 y el polígono salía aplastado: una rueda
+     sin responder decía "tu vida es un cero". Lo no respondido se DIBUJA en 5
+     —el centro— pero no se guarda ni cuenta hasta que él mueve la barra. */
+  function nota(a){ return val[a] == null ? 5 : +val[a]; }
+  function dibujo(){
+    var o = {};
+    AREAS.forEach(function(a){ o[a[0]] = nota(a[0]); });
+    return o;
+  }
 
   /* ── la rueda ── */
   var h = el("h2", null, "Tu rueda de la vida");
@@ -1230,7 +1248,7 @@ function pintarMiDia(l){
   var lienzoR = el("div", "ruedasvg");
   function repintarRueda(){
     lienzoR.textContent = "";
-    lienzoR.appendChild(dibujarRueda(val, 400));
+    lienzoR.appendChild(dibujarRueda(dibujo(), 400));
   }
   repintarRueda();
   caja.appendChild(lienzoR);
@@ -1241,7 +1259,7 @@ function pintarMiDia(l){
     f.appendChild(el("span", "ret", a[1]));
     var r = document.createElement("input");
     r.type = "range"; r.min = 0; r.max = 10; r.step = 1;
-    r.value = +val[a[0]] || 0;
+    r.value = nota(a[0]);
     var n = el("span", "rnum", String(r.value));
     r.addEventListener("input", function(){
       val[a[0]] = +r.value; n.textContent = r.value; repintarRueda();
@@ -1255,10 +1273,19 @@ function pintarMiDia(l){
   caja.appendChild(barras);
   l.appendChild(caja);
 
-  var notas = AREAS.map(function(a){ return +val[a[0]] || 0; });
-  var media = notas.reduce(function(s, x){ return s + x; }, 0) / notas.length;
-  var peor = AREAS[notas.indexOf(Math.min.apply(null, notas))];
-  if (media > 0){
+  /* El promedio y "lo más hundido" solo salen con la rueda completa: con tres
+     lados respondidos el más bajo es el azar, no un diagnóstico. */
+  var faltan = AREAS.filter(function(a){ return val[a[0]] == null; });
+  if (faltan.length){
+    l.appendChild(el("div", "ruedapie",
+      faltan.length === AREAS.length
+        ? "Todavía sin responder. Mueve las ocho barras: treinta segundos."
+        : "Te faltan " + faltan.length + ": " +
+          faltan.map(function(a){ return a[1]; }).join(", ") + "."));
+  } else {
+    var notas = AREAS.map(function(a){ return +val[a[0]]; });
+    var media = notas.reduce(function(s, x){ return s + x; }, 0) / notas.length;
+    var peor = AREAS[notas.indexOf(Math.min.apply(null, notas))];
     l.appendChild(el("div", "ruedapie",
       "Promedio " + media.toFixed(1) + " de 10. Lo más hundido: " + peor[1] +
       ". Ahí es donde un cambio chico se nota más."));
@@ -1330,20 +1357,38 @@ function pintarMiDia(l){
     hechos + " de " + habitos().length + " hoy." +
     (hechos === habitos().length ? "  Día completo." : "")));
 
-  /* ── los últimos días, para ver la constancia ── */
-  var tira = el("div", "habsemana");
+  /* ── las últimas dos semanas, HÁBITO POR HÁBITO ──
+     La tira del total decía "4 de 11" y nada más: no se veía CUÁL se sostiene
+     y cuál se abandona siempre, que es justo lo que hay que mirar para quitar
+     un hábito o cambiarlo de hora. */
+  var fechas = [];
   for (var i = 13; i >= 0; i--){
-    var d = new Date(); d.setDate(d.getDate() - i);
-    var f = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-    var n = habitos().filter(function(hb){ return cumplido(hb, valHabito(f, hb.id)); }).length;
-    var c = el("div", "hdia");
-    c.style.opacity = habitos().length ? (0.18 + 0.82 * n / habitos().length) : 0.18;
-    c.title = f + " · " + n + " de " + habitos().length;
-    if (f === hoy) c.className = "hdia hoy";
-    tira.appendChild(c);
+    var dd = new Date(); dd.setDate(dd.getDate() - i);
+    fechas.push(new Date(dd.getTime() - dd.getTimezoneOffset() * 60000)
+                  .toISOString().slice(0, 10));
   }
   l.appendChild(el("div", "leyrot", "últimas dos semanas"));
-  l.appendChild(tira);
+  var tabla = el("div", "habhist");
+  habitos().forEach(function(hb){
+    var fila = el("div", "hhfila");
+    fila.appendChild(el("span", "hhico", hb.ico || "•"));
+    var tira = el("div", "hhtira");
+    var n = 0;
+    fechas.forEach(function(f){
+      var ok = cumplido(hb, valHabito(f, hb.id));
+      if (ok) n++;
+      var c = el("div", "hdia" + (ok ? " si" : "") + (f === hoy ? " hoy" : ""));
+      c.title = hb.nombre + " · " + f + (ok ? " · hecho" : " · no");
+      tira.appendChild(c);
+    });
+    fila.appendChild(tira);
+    fila.appendChild(el("span", "hhn", n + "/14"));
+    tabla.appendChild(fila);
+  });
+  l.appendChild(tabla);
+  l.appendChild(el("div", "ruedapie",
+    "Un hábito en 0 de 14 no es falta de disciplina: casi siempre está mal " +
+    "puesto. Cámbialo de hora, hazlo más chico, o quítalo."));
 }
 
 function nuevoHabito(){
