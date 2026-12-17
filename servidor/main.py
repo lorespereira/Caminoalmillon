@@ -23,7 +23,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Form, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse,
+                               RedirectResponse, Response)
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
@@ -39,7 +40,7 @@ SECRETO = os.environ.get("SESSION_SECRET_KEY", "")
 # El número sube a mano en cada despliegue que toque app.js o el CSS. El app
 # lo muestra al pie del menú: si Diego dice «veo la 25» y esperábamos la 26,
 # el problema es caché y no un error nuevo. Esa pista ahorró horas.
-VERSION_APP = 41
+VERSION_APP = 42
 
 app = FastAPI(title="Camino al millón")
 app.add_middleware(SessionMiddleware, secret_key=SECRETO or "solo-para-local",
@@ -192,6 +193,87 @@ def _pedir_al_puente(params: dict) -> dict:
         raise
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"el puente no respondió: {e}")
+
+
+# ──────────────── las fotos del tablero ────────────────
+#
+# Viven fuera del estado para que no viajen en cada guardado (esquema.sql lo
+# explica). Entran por dos puertas: la del teléfono, que manda la imagen ya
+# encogida, y la del enlace, donde el servidor la descarga y la encoge él.
+
+import base64
+import secrets as _secrets
+
+
+def _encoger(crudo: bytes, lado: int = 760) -> tuple:
+    """Devuelve (bytes, mime). Si Pillow no está o el archivo no es una imagen
+    que entienda, se devuelve tal cual: mejor una foto pesada que ninguna."""
+    try:
+        import io
+        from PIL import Image
+        img = Image.open(io.BytesIO(crudo))
+        img = img.convert("RGB")
+        r = min(1.0, lado / max(img.width, img.height))
+        if r < 1.0:
+            img = img.resize((int(img.width * r), int(img.height * r)), Image.LANCZOS)
+        sal = io.BytesIO()
+        img.save(sal, "JPEG", quality=78, optimize=True)
+        return sal.getvalue(), "image/jpeg"
+    except Exception:
+        return crudo, "image/jpeg"
+
+
+@app.post("/api/foto")
+async def subir_foto(request: Request):
+    """Recibe {datos: "<base64>", mime} o {url: "..."} y devuelve su id."""
+    if not _entro(request):
+        raise HTTPException(status_code=401, detail="no autorizado")
+    cuerpo = await request.json()
+    url = (cuerpo.get("url") or "").strip()
+
+    if url:
+        if not url.startswith(("http://", "https://")):
+            raise HTTPException(status_code=400, detail="el enlace tiene que empezar por http")
+        try:
+            import httpx
+            async with httpx.AsyncClient(follow_redirects=True, timeout=25) as c:
+                r = await c.get(url, headers={"User-Agent": "Mozilla/5.0 CaminoAlMillon"})
+            r.raise_for_status()
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"no se pudo traer la imagen: {e}")
+        if not r.headers.get("content-type", "").startswith("image/"):
+            raise HTTPException(status_code=400, detail="ese enlace no es una imagen")
+        crudo = r.content
+    else:
+        datos = cuerpo.get("datos") or ""
+        if "," in datos[:64]:
+            datos = datos.split(",", 1)[1]      # viene como data:image/jpeg;base64,…
+        try:
+            crudo = base64.b64decode(datos)
+        except Exception:
+            raise HTTPException(status_code=400, detail="imagen ilegible")
+
+    if len(crudo) > 12 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="la imagen pesa demasiado")
+
+    chico, mime = _encoger(crudo)
+    fid = _secrets.token_hex(10)
+    db.guardar_foto(fid, mime, base64.b64encode(chico).decode())
+    return {"ok": True, "id": fid, "bytes": len(chico)}
+
+
+@app.get("/foto/{fid}")
+def ver_foto(fid: str, request: Request):
+    if not _entro(request):
+        raise HTTPException(status_code=401, detail="no autorizado")
+    f = db.leer_foto(fid)
+    if not f:
+        raise HTTPException(status_code=404, detail="no existe")
+    # Un id no se reutiliza nunca, así que el navegador puede guardarla para
+    # siempre y no volver a pedirla.
+    return Response(content=base64.b64decode(f["datos"]),
+                    media_type=f.get("mime") or "image/jpeg",
+                    headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 @app.get("/api/metricas")

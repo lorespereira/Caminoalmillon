@@ -50,3 +50,36 @@ def guardar(estado: dict) -> int:
         "actualizado": datetime.now(timezone.utc).isoformat(),
     }).execute()
     return nueva
+
+
+# ── las fotos del tablero ────────────────────────────────────────────────
+#
+# Van en la MISMA tabla pero en filas propias, con el id "foto:<hex>". No se
+# creó una tabla aparte a propósito: Supabase solo acepta DDL desde su panel,
+# y eso obligaría a Diego a ir a pegar SQL a mano cada vez que yo cambie algo
+# del esquema. Acá no hace falta tocar nada.
+#
+# Lo que importa es que NO viajan dentro del estado: ese objeto entero se
+# manda en cada guardado, y con diecisiete fotos dentro marcar un vaso de
+# agua mandaría ochocientos kilobytes. Cada foto se pide una vez por su id y
+# el navegador la cachea para siempre, porque un id no se reutiliza.
+
+def guardar_foto(id_: str, mime: str, datos: str) -> None:
+    _db().table(TABLA).upsert({
+        "id": "foto:" + id_,
+        "estado": {"mime": mime, "datos": datos},
+        "version": 1,
+        "actualizado": datetime.now(timezone.utc).isoformat(),
+    }).execute()
+
+
+def leer_foto(id_: str) -> Optional[dict]:
+    r = _db().table(TABLA).select("estado").eq("id", "foto:" + id_).execute()
+    if not r.data:
+        return None
+    e = r.data[0].get("estado") or {}
+    return e if e.get("datos") else None
+
+
+def borrar_foto(id_: str) -> None:
+    _db().table(TABLA).delete().eq("id", "foto:" + id_).execute()

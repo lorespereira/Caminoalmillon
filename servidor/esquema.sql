@@ -24,3 +24,16 @@ on conflict (id) do nothing;
 
 -- Nadie entra a esta tabla sin pasar por el servidor, que ya pide clave.
 alter table camino_estado enable row level security;
+
+
+-- ── las fotos del tablero de visión ──────────────────────────────────────
+--
+-- NO tienen tabla propia. Van en camino_estado, en filas con id "foto:<hex>"
+-- y {mime, datos} en el jsonb. La razón es práctica: Supabase solo acepta
+-- DDL desde su panel web, así que una tabla nueva obliga a Diego a ir a
+-- pegar SQL a mano. Con filas en la tabla que ya existe, no hay que tocar
+-- nada para desplegar.
+--
+-- Lo que sí importa es que están FUERA del estado del app ('diego'): ese
+-- objeto viaja entero en cada guardado, y con diecisiete fotos dentro marcar
+-- un vaso de agua mandaría ochocientos kilobytes.

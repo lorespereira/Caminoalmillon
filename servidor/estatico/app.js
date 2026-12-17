@@ -928,10 +928,18 @@ function avanceDeseo(d){
 }
 function avanceOcero(d){ var a = avanceDeseo(d); return a == null ? 0 : a; }
 
+/* La foto puede ser un id del servidor (lo nuevo) o un data: pegado dentro
+   del estado (lo viejo, de antes de que existiera /foto). Se aceptan las dos
+   para no romper lo que ya había. */
+function urlFoto(f){
+  if (!f) return "";
+  return f.indexOf("data:") === 0 ? f : "/foto/" + f;
+}
+
 function fondoDeseo(nodo, d){
   if (d.foto){
     var i = el("div", "img");
-    i.style.backgroundImage = "url(" + d.foto + ")";
+    i.style.backgroundImage = "url(" + urlFoto(d.foto) + ")";
     nodo.appendChild(i);
   } else {
     var s = el("div", "sinfoto");
@@ -2814,8 +2822,34 @@ function abrirDeseo(id){
 
 function pintarFotoDeseo(){
   var pv = document.getElementById("dsPrev");
-  pv.style.backgroundImage = deseoEd.foto ? "url(" + deseoEd.foto + ")" : "";
+  pv.style.backgroundImage = deseoEd.foto ? "url(" + urlFoto(deseoEd.foto) + ")" : "";
   document.getElementById("dsFotoNo").style.display = deseoEd.foto ? "" : "none";
+}
+
+/* Manda la imagen al servidor y se queda solo con el id. Antes el data: se
+   metía dentro del estado y viajaba entero en cada guardado. */
+function subirFoto(cuerpo, aviso_){
+  aviso(aviso_ || "subiendo la foto…");
+  return fetch("/api/foto", { method: "POST", credentials: "same-origin",
+                              headers: {"Content-Type": "application/json"},
+                              body: JSON.stringify(cuerpo) })
+    .then(function(r){ return r.json().then(function(j){
+      if (!r.ok) throw new Error(j.detail || "no se pudo"); return j; }); })
+    .then(function(j){
+      deseoEd.foto = j.id;
+      pintarFotoDeseo();
+      aviso("foto lista · " + Math.round(j.bytes / 1024) + " KB");
+    })
+    .catch(function(e){ aviso(String(e.message || e), true); });
+}
+
+function pedirEnlaceFoto(){
+  var u = prompt("Pega el enlace de la imagen.\n\n" +
+                 "Sirve cualquiera que termine en .jpg o .png. Para buscar gratis:\n" +
+                 "unsplash.com · pexels.com · pixabay.com\n\n" +
+                 "(clic derecho sobre la imagen → Copiar dirección de imagen)");
+  if (!u || !u.trim()) return;
+  subirFoto({ url: u.trim() }, "trayendo la imagen…");
 }
 
 function pintarLogroDeseo(){
@@ -2861,6 +2895,7 @@ document.getElementById("dsMasPaso").addEventListener("click", function(){
 document.getElementById("dsFotoBtn").addEventListener("click", function(){
   document.getElementById("dsArchivo").click();
 });
+document.getElementById("dsFotoUrl").addEventListener("click", pedirEnlaceFoto);
 document.getElementById("dsFotoNo").addEventListener("click", function(){
   deseoEd.foto = ""; pintarFotoDeseo();
 });
@@ -2876,14 +2911,15 @@ document.getElementById("dsArchivo").addEventListener("change", function(ev){
   lector.onload = function(){
     var img = new Image();
     img.onload = function(){
-      var LADO = 560;
+      var LADO = 900;   // el servidor la vuelve a encoger a 760
       var r = Math.min(1, LADO / Math.max(img.width, img.height));
       var cv = document.createElement("canvas");
       cv.width = Math.round(img.width * r); cv.height = Math.round(img.height * r);
       cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-      try { deseoEd.foto = cv.toDataURL("image/jpeg", 0.72); }
+      var datos;
+      try { datos = cv.toDataURL("image/jpeg", 0.82); }
       catch(e){ aviso("no se pudo leer esa imagen", true); return; }
-      pintarFotoDeseo();
+      subirFoto({ datos: datos });
     };
     img.onerror = function(){ aviso("ese archivo no es una imagen", true); };
     img.src = lector.result;
