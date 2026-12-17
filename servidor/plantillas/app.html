@@ -413,6 +413,17 @@
   .sinhora{font-family:var(--num); font-size:0.7188rem; font-weight:700; letter-spacing:.12em;
            text-transform:uppercase; color:var(--tenue); margin:0 0 8px}
 
+  /* ── elegir el emoji de un hábito ── */
+  .emofila{display:flex; align-items:center; gap:10px; margin-top:6px}
+  .emoin{width:84px !important; text-align:center; font-size:1.75rem !important;
+         padding:6px 4px !important; margin-top:0 !important}
+  .emonota{font-size:0.8125rem; color:var(--tenue)}
+  .emogrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(50px,1fr));
+           gap:6px; margin-top:10px; max-height:208px; overflow-y:auto}
+  .emobtn{height:50px; border:1.5px solid var(--linea); border-radius:10px;
+          background:var(--fondo); font-size:1.5rem; cursor:pointer; padding:0; line-height:1}
+  .emobtn.puesta{border-color:var(--tono); background:var(--tono-claro)}
+
   /* ── el recuadro del día, en Inicio ── */
   .iniciogrid{display:grid; gap:18px; align-items:start}
   /* En el teléfono no existe "al costado": el recuadro va arriba del todo,
@@ -474,7 +485,10 @@
   .hab{display:flex; align-items:center; gap:12px; background:var(--hoja);
        border:1px solid var(--linea); border-radius:12px; padding:12px 14px}
   .hab.ok{border-color:var(--listo); background:var(--listo-claro)}
-  .hico{flex:none; font-size:1.375rem; width:28px; text-align:center}
+  .hico{flex:none; font-size:1.375rem; width:34px; text-align:center}
+  .hico.tocable,.hmid.tocable{background:transparent; border:0; padding:0;
+        font-family:inherit; color:inherit; cursor:pointer; text-align:left}
+  .hico.tocable{line-height:1}
   .hmid{flex:1; min-width:0}
   .hnom{font-size:1rem; font-weight:600; overflow:hidden; text-overflow:ellipsis;
         white-space:nowrap}
@@ -834,6 +848,24 @@
   </div>
   <div class="acc"><button type="submit" class="no" value="x">Cancelar</button>
     <button type="submit" class="ok" value="ok">Agregar</button></div>
+</form></dialog>
+
+<dialog id="dHabito"><form method="dialog" class="dlg dlg-ancho">
+  <h3 id="hbTit">Hábito nuevo</h3>
+  <label>Qué quieres seguir
+    <input id="hbNombre" placeholder="Caminar 30 minutos" required></label>
+  <label style="margin-top:14px">Su emoji</label>
+  <div class="emofila">
+    <input id="hbIco" class="emoin" maxlength="4" placeholder="•">
+    <span class="emonota">tócalo y pon el que quieras, o elige abajo</span>
+  </div>
+  <div class="emogrid" id="hbEmojis"></div>
+  <label style="margin-top:14px">Cómo se mide</label>
+  <div class="objops" id="hbTipos"></div>
+  <label id="hbMetaLbl">Cuántos al día<input id="hbMeta" type="number" min="1" step="1"></label>
+  <div class="acc"><button type="submit" class="no" value="x">Cancelar</button>
+    <button type="button" class="no" id="hbBorrar">Quitar</button>
+    <button type="submit" class="ok" value="ok">Guardar</button></div>
 </form></dialog>
 
 <dialog id="dDeseo"><form method="dialog" class="dlg dlg-ancho">

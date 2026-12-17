@@ -1294,7 +1294,7 @@ function pintarMiDia(l){
   /* ── los hábitos del día ── */
   var h2 = el("h2", null, "Hoy");
   var masH = el("button", "mas", "+ hábito");
-  masH.addEventListener("click", nuevoHabito);
+  masH.addEventListener("click", function(){ abrirHabito(null); });
   h2.appendChild(masH);
   l.appendChild(h2);
 
@@ -1304,9 +1304,13 @@ function pintarMiDia(l){
     var v = +dia[hb.id] || 0;
     var ok = cumplido(hb, v);
     var f = el("div", "hab" + (ok ? " ok" : ""));
-    f.appendChild(el("span", "hico", hb.ico || "•"));
+    var ico = el("button", "hico tocable", hb.ico || "•");
+    ico.title = "Cambiar nombre, emoji o medida";
+    ico.addEventListener("click", function(){ abrirHabito(hb.id); });
+    f.appendChild(ico);
 
-    var mid = el("div", "hmid");
+    var mid = el("button", "hmid tocable");
+    mid.addEventListener("click", function(){ abrirHabito(hb.id); });
     mid.appendChild(el("div", "hnom", hb.nombre));
     var r = rachaHabito(hb);
     mid.appendChild(el("div", "hsub",
@@ -1339,14 +1343,6 @@ function pintarMiDia(l){
         acc.appendChild(b);
       });
     }
-    var bx = el("button", "hx", "×");
-    bx.title = "Quitar este hábito";
-    bx.addEventListener("click", function(){
-      if (!confirm("¿Quitar «" + hb.nombre + "»? Lo registrado se conserva.")) return;
-      est.habitos = est.habitos.filter(function(x){ return x.id !== hb.id; });
-      guardar(); pintar();
-    });
-    acc.appendChild(bx);
     f.appendChild(acc);
     caja2.appendChild(f);
   });
@@ -1391,18 +1387,95 @@ function pintarMiDia(l){
     "puesto. Cámbialo de hora, hazlo más chico, o quítalo."));
 }
 
-function nuevoHabito(){
-  var n = prompt("¿Qué hábito quieres seguir?\n\nEjemplos: Caminar 30 min · Meditar · Sin azúcar");
-  if (!n || !n.trim()) return;
-  var tipo = prompt("¿Cómo se mide?\n\n  1 = sí o no\n  2 = contar veces (vasos, páginas)\n  3 = horas", "1");
-  tipo = tipo === "2" ? "contador" : tipo === "3" ? "horas" : "si";
-  var meta = 1;
-  if (tipo !== "si"){
-    meta = +prompt("¿Cuántos al día?", tipo === "horas" ? "7" : "8") || 1;
-  }
-  habitos().push({ id: uid("h"), nombre: n.trim(), tipo: tipo, meta: meta, ico: "•" });
-  guardar(); pintar();
+/* ───────── el cuadro de un hábito ─────────
+ *
+ * Antes esto eran tres prompt() seguidos y el emoji no se podía elegir: todo
+ * hábito suyo nacía con un punto y había que pedírmelo a mí para cambiarlo.
+ * Sirve igual para crear y para editar, incluidos los diez que vienen puestos.
+ */
+var EMOJIS = ["💧","😴","🚿","🛁","👶","🏃","🏋️","🚶","🧘","🧠","📖","✍️","📧","💰",
+              "📊","🎬","📵","📱","🦷","🪥","☀️","🌙","🥗","🍎","💊","🚭","☕","🙏",
+              "📞","🧹","🐕","🎵","📸","🎯","🧴","🛏️","🪴","🗓️"];
+var TIPOS_HAB = [["si","sí o no"],["contador","contar"],["horas","horas"]];
+var habEd = null;
+
+function abrirHabito(id){
+  var h = id ? habitos().find(function(x){ return x.id === id; }) : null;
+  habEd = h ? JSON.parse(JSON.stringify(h))
+            : { id: uid("h"), nombre: "", tipo: "si", meta: 1, ico: "✅" };
+  document.getElementById("hbTit").textContent = h ? "Editar hábito" : "Hábito nuevo";
+  document.getElementById("hbNombre").value = habEd.nombre;
+  document.getElementById("hbIco").value = habEd.ico || "";
+  document.getElementById("hbMeta").value = habEd.meta || 1;
+  document.getElementById("hbBorrar").style.display = h ? "" : "none";
+  pintarEmojis(); pintarTipos();
+  document.getElementById("dHabito").showModal();
 }
+
+function pintarEmojis(){
+  var c = document.getElementById("hbEmojis");
+  c.textContent = "";
+  EMOJIS.forEach(function(e){
+    var b = el("button", "emobtn" + (e === habEd.ico ? " puesta" : ""), e);
+    b.type = "button";
+    b.addEventListener("click", function(){
+      habEd.ico = e;
+      document.getElementById("hbIco").value = e;
+      pintarEmojis();
+    });
+    c.appendChild(b);
+  });
+}
+document.getElementById("hbIco").addEventListener("input", function(){
+  habEd.ico = this.value.trim();
+  pintarEmojis();
+});
+
+function pintarTipos(){
+  var c = document.getElementById("hbTipos");
+  c.textContent = "";
+  TIPOS_HAB.forEach(function(x){
+    var b = el("button", "objop" + (x[0] === habEd.tipo ? " puesta" : ""), x[1]);
+    b.type = "button";
+    b.addEventListener("click", function(){
+      habEd.tipo = x[0];
+      if (x[0] === "si") habEd.meta = 1;
+      else if (!habEd.meta || habEd.meta < 2) habEd.meta = x[0] === "horas" ? 7 : 8;
+      document.getElementById("hbMeta").value = habEd.meta;
+      pintarTipos();
+    });
+    c.appendChild(b);
+  });
+  /* El "cuántos al día" solo tiene sentido si se cuenta algo: en un sí/no
+     pedir una meta es una pregunta sin respuesta posible. */
+  var sino = habEd.tipo === "si";
+  document.getElementById("hbMetaLbl").style.display = sino ? "none" : "";
+  document.getElementById("hbMetaLbl").firstChild.textContent =
+    habEd.tipo === "horas" ? "Cuántas horas al día" : "Cuántos al día";
+}
+
+document.getElementById("hbBorrar").addEventListener("click", function(){
+  if (!habEd) return;
+  if (!confirm("¿Quitar «" + (habEd.nombre || "") + "»? Lo registrado se conserva.")) return;
+  est.habitos = habitos().filter(function(x){ return x.id !== habEd.id; });
+  habEd = null;
+  document.getElementById("dHabito").close("x");
+  guardar(); pintar();
+});
+
+document.getElementById("dHabito").addEventListener("close", function(){
+  if (this.returnValue !== "ok" || !habEd){ habEd = null; return; }
+  habEd.nombre = document.getElementById("hbNombre").value.trim();
+  if (!habEd.nombre){ habEd = null; return; }
+  habEd.ico = (document.getElementById("hbIco").value.trim() || "•").slice(0, 4);
+  habEd.meta = habEd.tipo === "si" ? 1
+             : Math.max(1, +document.getElementById("hbMeta").value || 1);
+  var hs = habitos();
+  var i = hs.findIndex(function(x){ return x.id === habEd.id; });
+  if (i < 0) hs.push(habEd); else hs[i] = habEd;
+  habEd = null;
+  guardar(); pintar();
+});
 
 function pintarInicio(l){
   var hoy = hoyISO();
@@ -1452,7 +1525,7 @@ function pintarInicio(l){
       fondoDeseo(m, d);
       m.appendChild(el("div", "tt", d.titulo || ""));
       var ba = el("div", "barra");
-      var i2 = el("i"); i2.style.width = (avanceDeseo(d) * 100) + "%";
+      var i2 = el("i"); i2.style.width = (avanceOcero(d) * 100) + "%";
       ba.appendChild(i2); m.appendChild(ba);
       m.addEventListener("click", function(){ abrirDeseo(d.id); });
       band.appendChild(m);
