@@ -2654,6 +2654,14 @@ function pintarObjetivos(l){
     l.appendChild(cp);
   }
 
+  var sug = conNumeros.filter(function(m){ return m.fechaSug; }).length;
+  if (sug){
+    l.appendChild(el("div", "obaviso",
+      sug + (sug === 1 ? " fecha la puse yo y falta que la mires"
+                       : " fechas las puse yo y faltan que las mires") +
+      ". Cámbiala si no te cuadra, o tócale el «propuesta ✓» para darla por buena."));
+  }
+
   var porProy = {};
   conNumeros.forEach(function(m){
     if (pronto.indexOf(m) !== -1) return;
@@ -2823,7 +2831,23 @@ function filaObjetivo(m, conProyecto){
   var inFe = el("input");
   inFe.type = "date";
   inFe.value = m.hasta || "";
-  inFe.addEventListener("change", function(){ m.hasta = inFe.value; guardar(); pintar(); });
+  inFe.addEventListener("change", function(){
+    m.hasta = inFe.value;
+    /* Tocar la fecha ya es revisarla: deja de ser propuesta. */
+    if (m.fechaSug) delete m.fechaSug;
+    guardar(); pintar();
+  });
+  /* Las fechas que puse yo van marcadas hasta que Diego las mire. Una fecha
+     inventada por mí y una decidida por él no valen lo mismo, y la pantalla
+     tiene que poder distinguirlas: si no, en un mes no se sabe cuál es cuál. */
+  if (m.fechaSug){
+    inFe.classList.add("sug");
+    var ok = el("button", "obsug", "propuesta ✓");
+    ok.type = "button";
+    ok.title = "Esta fecha la puse yo. Tócala para darla por buena, o cambia la fecha.";
+    ok.addEventListener("click", function(){ delete m.fechaSug; guardar(); pintar(); });
+    fe.appendChild(ok);
+  }
   var alMes = el("button", "obmes" + (m.mensual ? " puesta" : ""), "al mes");
   alMes.type = "button";
   alMes.title = "Se mide del 1 al último día y vuelve a cero cada mes";
