@@ -40,7 +40,7 @@ SECRETO = os.environ.get("SESSION_SECRET_KEY", "")
 # El número sube a mano en cada despliegue que toque app.js o el CSS. El app
 # lo muestra al pie del menú: si Diego dice «veo la 25» y esperábamos la 26,
 # el problema es caché y no un error nuevo. Esa pista ahorró horas.
-VERSION_APP = 51
+VERSION_APP = 52
 
 app = FastAPI(title="Camino al millón")
 app.add_middleware(SessionMiddleware, secret_key=SECRETO or "solo-para-local",

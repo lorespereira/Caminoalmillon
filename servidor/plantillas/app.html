@@ -608,6 +608,14 @@
         rgba(8,8,10,.08) 100%)}
   .deseo .cont{position:absolute; left:0; right:0; bottom:0; padding:14px 14px 18px}
   .deseo .tt{color:#FFF; font-size:1.0625rem; font-weight:600; line-height:1.25}
+  /* El siguiente paso, en la pieza. Chico y en una línea: la pieza es una
+     foto con un deseo encima, no una lista de tareas. */
+  .deseo .sig{font-size:0.75rem; margin-top:5px; opacity:.92; line-height:1.3;
+              display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+              overflow:hidden}
+  .deseo .sig::before{content:"→ "}
+  .deseo .sig.tarde{color:#F0A868; font-weight:600}
+
   .deseo .pq{color:rgba(255,255,255,.7); font-size:0.8125rem; margin-top:5px;
         line-height:1.4; display:-webkit-box; -webkit-line-clamp:3;
         -webkit-box-orient:vertical; overflow:hidden}
@@ -657,7 +665,14 @@
         border:1px solid var(--linea)}
   .dspasos{margin-top:6px; display:flex; flex-direction:column; gap:6px}
   .dspaso{display:flex; align-items:center; gap:9px}
-  .dspaso input[type=text]{flex:1; margin-top:0}
+  .dspaso input[type=text]{flex:1; margin-top:0; min-width:0}
+  .dspaso .dsfe{flex:none; width:138px; margin-top:0 !important; font-family:var(--num);
+                font-size:0.8125rem}
+  @media(max-width:560px){
+    .dspaso{flex-wrap:wrap}
+    .dspaso input[type=text]{flex:1 1 100%; order:1}
+    .dspaso .mk{order:0} .dspaso .dsfe{order:2; width:auto; flex:1} .dspaso .qt{order:3}
+  }
   .dspaso .mk{flex:none; width:26px; height:26px; border-radius:6px; cursor:pointer;
         border:1.5px solid var(--linea); background:transparent; color:#0F1A13;
         font-weight:700; font-size:0.8125rem; padding:0}

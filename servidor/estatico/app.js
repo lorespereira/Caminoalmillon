@@ -962,6 +962,19 @@ function fondoDeseo(nodo, d){
   nodo.appendChild(el("div", "velo2"));
 }
 
+/* El siguiente paso es el primero sin hacer. Si tienen fecha mandan las
+   fechas; los que no tienen van al final, porque un paso sin cuándo no
+   puede reclamar el turno. */
+function proximoPaso(d){
+  var ps = (d.pasos || []).filter(function(x){ return !x.ok && (x.t || "").trim(); });
+  if (!ps.length) return null;
+  ps = ps.slice().sort(function(a, b){
+    var fa = a.f || "9999-99-99", fb = b.f || "9999-99-99";
+    return fa < fb ? -1 : fa > fb ? 1 : 0;
+  });
+  return ps[0];
+}
+
 /* El tamaño y el color de cada pieza salen del id, no del azar: así el
    tablero se ve igual cada vez que se abre. Un collage que se recoloca solo
    en cada visita marea y deja de reconocerse. */
@@ -994,6 +1007,19 @@ function tarjetaDeseo(d){
   var c = el("div", "cont");
   c.appendChild(el("div", "tt", d.titulo || ""));
   if (d.porque) c.appendChild(el("div", "pq", d.porque));
+  /* Lo que de verdad hace falta ver de un vistazo no es el 40%: es qué toca
+     ahora. El tablero deja de ser un cuadro bonito y pasa a decirte algo. */
+  var sig = proximoPaso(d);
+  if (sig && !d.logrado){
+    var txt = sig.t;
+    if (sig.f){
+      var dd = diasEntre(hoyISO(), sig.f);
+      txt += " · " + (dd < 0 ? "se pasó por " + (-dd) + " d"
+                    : dd === 0 ? "hoy" : "en " + dd + " d");
+    }
+    var sp = el("div", "sig" + (sig.f && diasEntre(hoyISO(), sig.f) < 0 ? " tarde" : ""), txt);
+    c.appendChild(sp);
+  }
   b.appendChild(c);
   if (!d.foto) c.style.color = "inherit";
   var ba = el("div", "barra");
@@ -3305,17 +3331,23 @@ function pintarPasosDeseo(){
     var tx = document.createElement("input");
     tx.type = "text"; tx.value = ps.t || ""; tx.placeholder = "qué hay que hacer";
     tx.addEventListener("input", function(){ ps.t = tx.value; });
+    /* El deseo no lleva fecha —no se audita un deseo— pero el paso sí: un
+       paso sin cuándo no es un paso, es una intención. */
+    var fe = document.createElement("input");
+    fe.type = "date"; fe.className = "dsfe"; fe.value = ps.f || "";
+    fe.title = "Para cuándo este paso";
+    fe.addEventListener("change", function(){ ps.f = fe.value; pintarPasosDeseo(); });
     var qt = el("button", "qt", "×"); qt.type = "button";
     qt.addEventListener("click", function(){
       deseoEd.pasos.splice(i, 1); pintarPasosDeseo();
     });
-    f.appendChild(mk); f.appendChild(tx); f.appendChild(qt);
+    f.appendChild(mk); f.appendChild(tx); f.appendChild(fe); f.appendChild(qt);
     c.appendChild(f);
   });
 }
 document.getElementById("dsMasPaso").addEventListener("click", function(){
   deseoEd.pasos = deseoEd.pasos || [];
-  deseoEd.pasos.push({ t: "", ok: false });
+  deseoEd.pasos.push({ t: "", ok: false, f: "" });
   pintarPasosDeseo();
   var ins = document.getElementById("dsPasos").querySelectorAll("input");
   if (ins.length) ins[ins.length - 1].focus();
