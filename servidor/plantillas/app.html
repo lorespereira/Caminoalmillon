@@ -418,8 +418,16 @@
   .emoin{width:84px !important; text-align:center; font-size:1.75rem !important;
          padding:6px 4px !important; margin-top:0 !important}
   .emonota{font-size:0.8125rem; color:var(--tenue)}
+  .emobus{margin-top:10px !important}
+  .emocats{display:flex; gap:6px; overflow-x:auto; padding:9px 0 2px; scrollbar-width:none}
+  .emocats::-webkit-scrollbar{display:none}
+  .emocat{flex:0 0 auto; border:1px solid var(--linea); background:var(--fondo);
+          color:var(--tenue); border-radius:20px; padding:5px 11px; font-size:0.8125rem;
+          cursor:pointer; white-space:nowrap}
+  .emocat.puesta{border-color:var(--tono); color:var(--tono); background:var(--tono-claro)}
+  .emovacio{grid-column:1/-1; color:var(--tenue); font-size:0.875rem; padding:10px 2px}
   .emogrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(50px,1fr));
-           gap:6px; margin-top:10px; max-height:208px; overflow-y:auto}
+           gap:6px; margin-top:8px; max-height:264px; overflow-y:auto}
   .emobtn{height:50px; border:1.5px solid var(--linea); border-radius:10px;
           background:var(--fondo); font-size:1.5rem; cursor:pointer; padding:0; line-height:1}
   .emobtn.puesta{border-color:var(--tono); background:var(--tono-claro)}
@@ -437,10 +445,17 @@
        último. Ahora el ratón encima mueve solo el recuadro.
        overscroll-behavior:contain corta el encadenado: al llegar al final
        NO sigue arrastrando la página detrás, que es lo que hace que uno
-       pierda el sitio donde estaba leyendo. */
+       pierda el sitio donde estaba leyendo.
+       --tope lo mide ajustaLado() en app.js: el título con las pestañas
+       también está pegado arriba, así que un top fijo de 14px metía la
+       cabecera del recuadro por debajo de él y el "5/12" se perdía. Y el
+       alto se recalcula al desplazar, porque con la página arriba del todo
+       el recuadro empieza más abajo y 100vh lo pasaba de la pantalla: el
+       último hábito quedaba cortado por debajo igual que antes. */
     .ladohoy{
-      order:2; position:sticky; top:14px;
-      max-height:calc(100vh - 28px); overflow-y:auto; overscroll-behavior:contain;
+      order:2; position:sticky; top:calc(var(--tope, 0px) + 14px);
+      max-height:calc(100vh - var(--tope, 0px) - 28px);
+      overflow-y:auto; overscroll-behavior:contain;
       scrollbar-width:thin; scrollbar-color:var(--linea-f) transparent;
     }
     .ladohoy::-webkit-scrollbar{width:8px}
@@ -899,6 +914,8 @@
     <input id="hbIco" class="emoin" maxlength="4" placeholder="•">
     <span class="emonota">tócalo y pon el que quieras, o elige abajo</span>
   </div>
+  <input id="hbBusca" class="emobus" placeholder="Buscar: agua, correr, leer, plata…" autocomplete="off">
+  <div class="emocats" id="hbCats"></div>
   <div class="emogrid" id="hbEmojis"></div>
   <label style="margin-top:14px">Cómo se mide</label>
   <div class="objops" id="hbTipos"></div>

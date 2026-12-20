@@ -1429,9 +1429,38 @@ function pintarMiDia(l){
  * hábito suyo nacía con un punto y había que pedírmelo a mí para cambiarlo.
  * Sirve igual para crear y para editar, incluidos los diez que vienen puestos.
  */
-var EMOJIS = ["💧","😴","🚿","🛁","👶","🏃","🏋️","🚶","🧘","🧠","📖","✍️","📧","💰",
-              "📊","🎬","📵","📱","🦷","🪥","☀️","🌙","🥗","🍎","💊","🚭","☕","🙏",
-              "📞","🧹","🐕","🎵","📸","🎯","🧴","🛏️","🪴","🗓️"];
+/* El catálogo entero, por categorías y con buscador en español.
+   Antes eran 38 elegidos a dedo. El problema no era la cantidad sino que
+   el hábito de uno casi nunca estaba: si quieres marcar "tocar guitarra"
+   no hay nada parecido en 38 iconos y toca pegarlo a mano desde otro lado.
+   Cada entrada es "emoji y sus palabras"; de ahí sale la búsqueda. */
+var EMOCAT = [
+["Salud", "💧 agua tomar vaso|😴 dormir sueno descanso|🛌 cama siesta acostarse|🧘 meditar yoga calma|🧠 mente cerebro cabeza|💊 pastilla medicina remedio|💉 vacuna inyeccion|🩺 doctor salud consulta|🦷 diente muela dental|🪥 cepillo dientes lavar|🧴 crema protector piel|🚿 ducha banarse|🛁 tina bano|🧼 jabon lavar manos|👁️ ojo vista|🦴 hueso|🫀 corazon organo|🫁 pulmon respirar|🩹 curita herida|🤒 enfermo fiebre|🤧 resfrio estornudo|😷 mascarilla|🩸 sangre|⚖️ peso balanza|🚭 no fumar dejar cigarro|🍺 alcohol cerveza|🚽 bano|🦻 audifono oido|🍃 respirar aire|🧷 aguja costura"],
+["Deporte", "🏃 correr trote|🚶 caminar paso|🥾 caminata excursion|🏋️ pesas gimnasio|🤸 ejercicio gimnasia|🧗 escalar|🚴 bicicleta ciclismo|🏊 nadar natacion|⚽ futbol pelota|🏀 basquet|🎾 tenis|🏐 voley|🏓 pingpong|🥊 box pelea|🥋 karate artes marciales|🏸 badminton|⛳ golf|🎣 pescar|🏄 surf|⛷️ esqui|🏂 snowboard|🤾 handball|🛹 patineta|🥇 medalla oro primero|🏆 copa trofeo ganar|🎽 camiseta deporte|👟 zapatilla correr|💪 fuerza musculo|🧎 estirar|🤼 equipo luchar"],
+["Comida", "🥗 ensalada verde|🍎 manzana fruta|🍌 platano|🍊 naranja|🍓 fresa|🍇 uva|🍉 sandia|🥑 palta aguacate|🥦 brocoli verdura|🥕 zanahoria|🌽 choclo maiz|🥔 papa|🍅 tomate|🥚 huevo|🥛 leche|🧀 queso|🍞 pan|🍚 arroz|🍗 pollo|🥩 carne|🐟 pescado|🍤 frito tempura|🍲 sopa caldo|🍝 pasta fideos|🍕 pizza|🍔 hamburguesa|🌮 taco|🍟 papas fritas|🍫 chocolate|🍬 dulce caramelo|🍰 torta pastel|🍦 helado|🍪 galleta|☕ cafe|🍵 te infusion|🧃 jugo|🥤 gaseosa bebida|🍷 vino|🥜 mani frutos secos|🍽️ comer plato|🥄 cuchara|🔪 cocinar cuchillo|🧊 hielo|🧂 sal"],
+["Casa", "🏠 casa hogar|🛏️ cama tender|🧹 barrer limpiar|🧺 ropa lavar canasta|👕 ropa camisa|👖 pantalon|🧦 medias|👞 zapato|🪣 balde limpieza|🧯 extintor|🔧 arreglar llave|🔨 martillo|🪛 destornillador|🪜 escalera|🪴 planta maceta regar|🌱 brote sembrar|🚪 puerta|🪟 ventana|🛋️ sala sofa|🖼️ cuadro|🕯️ vela|💡 luz foco|🔌 enchufe|🗑️ basura|📦 caja orden|🧰 herramientas|🛒 compras mercado|🧾 recibo boleta|🔑 llave|🐕 perro pasear|🐈 gato|🐠 pez pecera|🛋 silla descansar"],
+["Trabajo", "💼 trabajo maletin|💻 computadora laptop|⌨️ teclado escribir|🖥️ monitor|🖱️ mouse|🖨️ imprimir|📧 correo email|📨 enviar mensaje|📞 llamar telefono|📱 celular|📵 sin celular apagar|📝 anotar nota|✍️ escribir|📖 leer libro|📚 libros estudiar|📒 cuaderno|📋 lista tareas|✅ hecho listo|☑️ marcar|📅 calendario fecha|🗓️ agenda planear|⏰ alarma despertar|⏱️ cronometro tiempo|⌛ reloj arena|📊 grafico datos|📈 subir crecer|📉 bajar caer|🎯 meta objetivo|🧮 calcular cuentas|🔍 buscar revisar|📌 fijar pin|📎 clip|🗂️ archivar carpeta|🏢 oficina|🎓 estudiar grado|🗣️ hablar presentar|🎤 microfono cantar|🎬 video grabar|📸 foto camara|📹 filmar|🎥 cine|✏️ lapiz|🖊️ lapicero|🖌️ pintar brocha|⚙️ ajustes|🧪 probar test|🔬 investigar microscopio|💬 conversar chat"],
+["Dinero", "💰 dinero plata ahorro|💵 billete dolar|🪙 moneda sol|💳 tarjeta credito|🏦 banco|🧾 recibo factura|💸 gastar pagar|🤑 ganar plata|🏧 cajero|🛍️ compra tienda|🎁 regalo|💲 dolar signo|💴 yen|💶 euro|💷 libra|📝 contrato firmar|📈 invertir subir|📊 presupuesto"],
+["Animo", "😀 feliz sonrisa|😄 alegre reir|😊 contento|🙂 bien|😌 tranquilo calma|🥰 amor carino|😍 encanta|🤩 asombro genial|😎 chevere lentes|🤗 abrazo|🤔 pensar duda|😐 normal igual|😕 confundido|😢 triste llorar|😭 llanto|😤 molesto|😡 enojo rabia|😱 susto|😨 miedo|😰 ansiedad nervios|🥱 bostezo cansancio|🤯 explotar abrumado|🥳 celebrar fiesta|😇 santo|🙏 gracias rezar orar|❤️ corazon amor|🧡 corazon naranja|💛 corazon amarillo|💚 corazon verde|💙 corazon azul|💜 corazon morado|🖤 corazon negro|💔 roto corazon|✨ brillo magia|🔥 fuego racha|⭐ estrella|🌟 destacar|👍 bien aprobado|👎 mal|👏 aplauso|🙌 celebrar manos|✊ puno animo|🤞 suerte dedos|👌 ok perfecto|🤝 acuerdo trato"],
+["Naturaleza", "☀️ sol dia manana|🌙 luna noche|🌞 sol cara|🌝 luna llena|⛅ nublado|☁️ nube|🌧️ lluvia|⛈️ tormenta|❄️ frio nieve|🌈 arcoiris|🌊 mar ola|🏔️ montana|🌋 volcan|🏜️ desierto|🏖️ playa|🌳 arbol|🌲 pino|🌴 palmera|🍀 trebol suerte|🌸 flor|🌻 girasol|🌹 rosa|🌿 hierba|🐦 pajaro|🦋 mariposa|🐝 abeja|🐢 tortuga|🐇 conejo|🐘 elefante|🦁 leon|🐬 delfin|🐳 ballena|🐎 caballo|🌍 mundo tierra|🪐 planeta|⚡ energia rayo|💨 viento aire|🌊 agua mar"],
+["Viaje", "✈️ avion viaje|🚗 auto carro|🚌 bus|🚕 taxi|🚲 bicicleta|🛵 moto scooter|🚆 tren|🚇 metro|🚢 barco|🚀 cohete lanzar|🧳 maleta viaje|🗺️ mapa|🧭 brujula rumbo|📍 lugar ubicacion|🏨 hotel|⛺ carpa camping|🎡 parque|🎢 montana rusa|🛂 migraciones|🎫 entrada ticket|⛽ gasolina|🅿️ estacionar|🚦 semaforo|🛣️ carretera ruta|🏝️ isla vacaciones"],
+["Cosas", "🎵 musica nota|🎶 cancion|🎧 audifonos escuchar|🎸 guitarra|🎹 piano teclado|🥁 bateria tambor|🎺 trompeta|🎻 violin|🎮 videojuego|🕹️ juego palanca|🎲 dado azar|♟️ ajedrez|🧩 rompecabezas|🎨 arte pintar|🧵 coser hilo|🧶 tejer lana|🪡 aguja coser|🎭 teatro|🎪 circo|📺 television|📻 radio|🔭 telescopio|🔋 bateria cargar|🔦 linterna|🧲 iman|⚗️ quimica|🛡️ escudo proteger|🗝️ llave vieja|🔒 cerrar candado|🔓 abrir|🎈 globo|🎉 fiesta|🎂 cumpleanos torta|💍 anillo|👑 corona|💎 diamante|🪞 espejo|🧸 peluche|🪁 cometa|📿 rosario|🧿 amuleto"],
+["Simbolos", "✅ listo hecho|❌ no error|⭕ circulo|❗ importante|❓ duda pregunta|➕ mas sumar|➖ menos restar|✖️ por multiplicar|➗ dividir|🔁 repetir|🔂 una vez|🔄 actualizar|▶️ empezar|⏸️ pausa|⏹️ parar|⏭️ siguiente|⬆️ subir arriba|⬇️ bajar abajo|➡️ derecha|⬅️ izquierda|🔔 aviso campana|🔕 silencio|♻️ reciclar|⚠️ cuidado|🚫 prohibido|💯 cien perfecto|🆕 nuevo|🆗 ok|🔠 letras|🔢 numeros|1️⃣ uno|2️⃣ dos|3️⃣ tres|⏳ tiempo|⌚ reloj|🕐 hora|💤 dormir zzz|🏁 meta final|⚪ punto"]
+];
+
+/* De ahí se arma lo plano: la lista para pintar y las palabras para buscar. */
+var EMOJIS = [];
+var EMOPAL = {};
+EMOCAT.forEach(function(c){
+  c[2] = [];
+  c[1].split("|").forEach(function(t){
+    var ps = t.trim().split(/\s+/);
+    var e = ps.shift();
+    if (!EMOPAL[e]) EMOJIS.push(e);
+    EMOPAL[e] = (EMOPAL[e] ? EMOPAL[e] + " " : "") + ps.join(" ");
+    c[2].push(e);
+  });
+});
 var TIPOS_HAB = [["si","sí o no"],["contador","contar"],["horas","horas"]];
 var habEd = null;
 
@@ -1444,16 +1473,45 @@ function abrirHabito(id){
   document.getElementById("hbIco").value = habEd.ico || "";
   document.getElementById("hbMeta").value = habEd.meta || 1;
   document.getElementById("hbBorrar").style.display = h ? "" : "none";
+  emoCat = "Todos"; emoQ = ""; document.getElementById("hbBusca").value = "";
   pintarEmojis(); pintarTipos();
   document.getElementById("dHabito").showModal();
 }
 
+var emoCat = "Todos", emoQ = "";
+
+/* Buscar sin tildes: nadie escribe "limon" con tilde en un buscador, y
+   quien la escribe tampoco debería quedarse sin resultados. */
+function sinTildes(t){
+  return t.normalize ? t.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : t;
+}
+
 function pintarEmojis(){
+  pintarEmoCats();
   var c = document.getElementById("hbEmojis");
   c.textContent = "";
-  EMOJIS.forEach(function(e){
+  var q = sinTildes(emoQ.toLowerCase()).trim();
+  var lista;
+  if (q){
+    lista = EMOJIS.filter(function(e){
+      return sinTildes(EMOPAL[e]).indexOf(q) !== -1;
+    });
+  } else if (emoCat === "Todos"){
+    lista = EMOJIS;
+  } else {
+    var cat = EMOCAT.filter(function(x){ return x[0] === emoCat; })[0];
+    lista = cat ? cat[2] : EMOJIS;
+  }
+  if (!lista.length){
+    c.appendChild(el("div", "emovacio", "Ninguno con «" + emoQ + "». Ponlo a mano arriba."));
+    return;
+  }
+  var puesto = null;
+  lista.forEach(function(e){
     var b = el("button", "emobtn" + (e === habEd.ico ? " puesta" : ""), e);
     b.type = "button";
+    b.title = EMOPAL[e] || "";
+    if (e === habEd.ico) puesto = b;
     b.addEventListener("click", function(){
       habEd.ico = e;
       document.getElementById("hbIco").value = e;
@@ -1461,7 +1519,36 @@ function pintarEmojis(){
     });
     c.appendChild(b);
   });
+  /* Con cuarenta iconos el elegido se veía; con cuatrocientos puede estar
+     a diez vueltas de rueda y uno no sabe cuál tiene puesto. */
+  if (puesto && puesto.scrollIntoView) puesto.scrollIntoView({ block: "nearest" });
 }
+
+function pintarEmoCats(){
+  var c = document.getElementById("hbCats");
+  if (!c) return;
+  c.textContent = "";
+  ["Todos"].concat(EMOCAT.map(function(x){ return x[0]; })).forEach(function(n){
+    var b = el("button", "emocat" + (n === emoCat && !emoQ ? " puesta" : ""), n);
+    b.type = "button";
+    b.addEventListener("click", function(){
+      emoCat = n; emoQ = "";
+      document.getElementById("hbBusca").value = "";
+      pintarEmojis();
+    });
+    c.appendChild(b);
+  });
+}
+
+document.getElementById("hbBusca").addEventListener("input", function(){
+  emoQ = this.value;
+  pintarEmojis();
+});
+/* El buscador vive dentro del <form method="dialog">: un Enter ahí cerraba
+   el diálogo guardando a medias. */
+document.getElementById("hbBusca").addEventListener("keydown", function(e){
+  if (e.key === "Enter") e.preventDefault();
+});
 document.getElementById("hbIco").addEventListener("input", function(){
   habEd.ico = this.value.trim();
   pintarEmojis();
@@ -2787,6 +2874,36 @@ function mover(n){
   pintar();
 }
 
+/* ── el alto real del recuadro del día ──────────────────────────────────
+ * Dos cosas lo rompían y las dos se ven igual: "no se desplaza bien".
+ *   1. El título con las pestañas (.tope) también está pegado arriba, así
+ *      que un top fijo metía la cabecera del recuadro por debajo de él y el
+ *      contador "5/12" desaparecía justo al marcar.
+ *   2. Con la página arriba del todo el recuadro NO empieza a 14px del
+ *      borde: empieza donde lo pone la rejilla. Darle 100vh de alto lo
+ *      pasaba de la pantalla y el último hábito quedaba cortado por debajo,
+ *      sin barra que lo alcanzara, que era el síntoma original.
+ * Por eso el alto se mide al desplazar: siempre llega justo al pie de la
+ * pantalla, esté la página donde esté. */
+function ajustaLado(){
+  var tope = document.querySelector(".tope");
+  var alto = tope ? tope.offsetHeight : 0;
+  document.documentElement.style.setProperty("--tope", alto + "px");
+  var caja = document.querySelector(".ladohoy");
+  if (!caja) return;
+  if (window.innerWidth < 980){ caja.style.maxHeight = ""; return; }
+  var arriba = Math.max(caja.getBoundingClientRect().top, alto + 14);
+  caja.style.maxHeight = Math.max(240, window.innerHeight - arriba - 14) + "px";
+}
+var ladoPend = false;
+function pideAjuste(){
+  if (ladoPend) return;
+  ladoPend = true;
+  requestAnimationFrame(function(){ ladoPend = false; ajustaLado(); });
+}
+window.addEventListener("scroll", pideAjuste, { passive: true });
+window.addEventListener("resize", pideAjuste);
+
 function pintar(){
   pintarMenu();
   var l = document.getElementById("lienzo");
@@ -2796,6 +2913,7 @@ function pintar(){
 
   if (pestana === "inicio"){
     pintarInicio(l);
+    ajustaLado();
   } else if (pestana === "agenda"){
     pintarAgenda(l);
   } else if (pestana === "finanzas"){
