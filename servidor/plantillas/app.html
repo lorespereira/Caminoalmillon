@@ -431,7 +431,25 @@
   .ladohoy{order:-1}
   @media(min-width:980px){
     .iniciogrid{grid-template-columns:minmax(0,1fr) 336px}
-    .inicioppal{order:1} .ladohoy{order:2; position:sticky; top:14px}
+    .inicioppal{order:1}
+    /* Scroll PROPIO. Antes quedaba pegado pero sin desplazamiento: con doce
+       hábitos no cabía entero y había que mover toda la página para ver el
+       último. Ahora el ratón encima mueve solo el recuadro.
+       overscroll-behavior:contain corta el encadenado: al llegar al final
+       NO sigue arrastrando la página detrás, que es lo que hace que uno
+       pierda el sitio donde estaba leyendo. */
+    .ladohoy{
+      order:2; position:sticky; top:14px;
+      max-height:calc(100vh - 28px); overflow-y:auto; overscroll-behavior:contain;
+      scrollbar-width:thin; scrollbar-color:var(--linea-f) transparent;
+    }
+    .ladohoy::-webkit-scrollbar{width:8px}
+    .ladohoy::-webkit-scrollbar-thumb{background:var(--linea-f); border-radius:8px}
+    .ladohoy::-webkit-scrollbar-track{background:transparent}
+    /* La cabecera se queda a la vista mientras se baja por los hábitos:
+       sin ella el contador "5/12" desaparece justo cuando se está marcando. */
+    .lhcab{position:sticky; top:0; z-index:1; background:var(--hoja);
+           margin:-8px -8px 0; padding:16px 16px 10px; border-radius:14px 14px 0 0}
   }
   .ladohoy{background:var(--hoja); border:1px solid var(--linea); border-radius:14px;
            padding:8px 8px 10px}
