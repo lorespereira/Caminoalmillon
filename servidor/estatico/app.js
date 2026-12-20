@@ -186,7 +186,7 @@ function pintarMenu(){
     a.appendChild(el("span", null, nombre));
     if (cuenta) a.appendChild(el("span", "cuenta", String(cuenta)));
     a.addEventListener("click", function(){
-      pestana = id; abrirMenu(false); pintar(); window.scrollTo(0, 0);
+      pestana = id; diaVer = null; abrirMenu(false); pintar(); window.scrollTo(0, 0);
     });
     nav.appendChild(a);
     return a;
@@ -1101,6 +1101,30 @@ function habitos(){
   return est.habitos;
 }
 function diaDe(f){ est.dias = est.dias || {}; return (est.dias[f] = est.dias[f] || {}); }
+
+/* ── qué día se está anotando ────────────────────────────────────────────
+ * Un hábito no se cumple cuando uno lo anota: se cumple cuando uno lo hace.
+ * Si tomaste los ocho vasos el martes y te acordaste de marcarlo el
+ * miércoles, obligarte a que el martes quede en cero vuelve la tira un
+ * registro de tu memoria y no de tu vida, y la racha se rompe por nada.
+ * Por eso Mi día se puede mover de fecha. Hacia adelante no: marcar mañana
+ * lo que todavía no hiciste es la única forma de que esto deje de servir. */
+var diaVer = null;
+function diaMirado(){ return diaVer || hoyISO(); }
+
+function masDias(f, n){
+  var d = new Date(f + "T12:00:00");
+  d.setDate(d.getDate() + n);
+  return d.getFullYear() + "-" + _dd(d.getMonth() + 1) + "-" + _dd(d.getDate());
+}
+
+function nombreDia(f){
+  if (f === hoyISO()) return "Hoy";
+  if (f === masDias(hoyISO(), -1)) return "Ayer";
+  var t = new Date(f + "T12:00:00")
+    .toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 function valHabito(f, id){ return +((est.dias || {})[f] || {})[id] || 0; }
 function cumplido(h, v){ return h.tipo === "si" ? v >= 1 : v >= (+h.meta || 1); }
 
@@ -1195,7 +1219,7 @@ function widgetHoy(){
   cab.appendChild(el("b", null, "Hoy"));
   cab.appendChild(el("span", "lhn", hechos + "/" + hs.length));
   var ir = el("button", "lhver", "ajustar");
-  ir.addEventListener("click", function(){ pestana = "dia"; pintar(); window.scrollTo(0,0); });
+  ir.addEventListener("click", function(){ pestana = "dia"; diaVer = null; pintar(); window.scrollTo(0,0); });
   cab.appendChild(ir);
   caja.appendChild(cab);
 
@@ -1328,13 +1352,44 @@ function pintarMiDia(l){
   }
 
   /* ── los hábitos del día ── */
-  var h2 = el("h2", null, "Hoy");
+  var fv = diaMirado(), esHoy = fv === hoy;
+
+  var h2 = el("h2", null, nombreDia(fv));
   var masH = el("button", "mas", "+ hábito");
   masH.addEventListener("click", function(){ abrirHabito(null); });
   h2.appendChild(masH);
   l.appendChild(h2);
 
-  var dia = diaDe(hoy);
+  var nav = el("div", "dianav");
+  var atras = el("button", "dianavb", "‹ día anterior");
+  atras.addEventListener("click", function(){
+    diaVer = masDias(fv, -1); pintar();
+  });
+  nav.appendChild(atras);
+  var ade = el("button", "dianavb", "día siguiente ›");
+  /* Hacia adelante solo hasta hoy. */
+  ade.disabled = esHoy;
+  ade.addEventListener("click", function(){
+    var n = masDias(fv, 1);
+    diaVer = (n === hoy) ? null : n;
+    pintar();
+  });
+  nav.appendChild(ade);
+  if (!esHoy){
+    var vhoy = el("button", "dianavb ahora", "volver a hoy");
+    vhoy.addEventListener("click", function(){ diaVer = null; pintar(); });
+    nav.appendChild(vhoy);
+  }
+  l.appendChild(nav);
+
+  /* Que no se marque ayer creyendo que es hoy: el aviso es el seguro. */
+  if (!esHoy){
+    l.appendChild(el("div", "diaotro",
+      "Estás anotando " + nombreDia(fv).toLowerCase() +
+      ", no hoy. Lo que marques aquí cuenta para ese día y la racha se recalcula sola."));
+  }
+
+  var dia = diaDe(fv);
   var caja2 = el("div", "habitos");
   habitos().forEach(function(hb){
     var v = +dia[hb.id] || 0;
@@ -1386,7 +1441,7 @@ function pintarMiDia(l){
 
   var hechos = habitos().filter(function(hb){ return cumplido(hb, +dia[hb.id] || 0); }).length;
   l.appendChild(el("div", "ruedapie",
-    hechos + " de " + habitos().length + " hoy." +
+    hechos + " de " + habitos().length + (esHoy ? " hoy." : " ese día.") +
     (hechos === habitos().length ? "  Día completo." : "")));
 
   /* ── las últimas dos semanas, HÁBITO POR HÁBITO ──
@@ -1409,8 +1464,17 @@ function pintarMiDia(l){
     fechas.forEach(function(f){
       var ok = cumplido(hb, valHabito(f, hb.id));
       if (ok) n++;
-      var c = el("div", "hdia" + (ok ? " si" : "") + (f === hoy ? " hoy" : ""));
-      c.title = hb.nombre + " · " + f + (ok ? " · hecho" : " · no");
+      /* Tocar la casilla lleva a ese día. Es el gesto natural: uno ve el
+         hueco del martes y lo toca, en vez de contar flechas hacia atrás. */
+      var c = el("button", "hdia" + (ok ? " si" : "") +
+                           (f === hoy ? " hoy" : "") + (f === fv ? " mirado" : ""));
+      c.type = "button";
+      c.title = hb.nombre + " · " + nombreDia(f) + (ok ? " · hecho" : " · no") +
+                "\nTócalo para anotar ese día";
+      c.addEventListener("click", function(){
+        diaVer = (f === hoy) ? null : f;
+        pintar(); window.scrollTo(0, 0);
+      });
       tira.appendChild(c);
     });
     fila.appendChild(tira);

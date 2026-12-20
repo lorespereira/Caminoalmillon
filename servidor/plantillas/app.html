@@ -544,9 +544,24 @@
   .hhtira{flex:1; display:flex; gap:4px; min-width:0}
   .hhn{flex:none; font-family:var(--num); font-size:0.75rem; color:var(--tenue);
        min-width:38px; text-align:right}
-  .hdia{flex:1; height:26px; border-radius:5px; background:var(--raya); min-width:0}
+  /* Cada casilla es un botón: lleva a anotar ESE día. Sin border ni padding,
+     porque tiene que seguir leyéndose como una casilla y no como un botón. */
+  .hdia{flex:1; height:26px; border-radius:5px; background:var(--raya); min-width:0;
+        border:0; padding:0; cursor:pointer; appearance:none; -webkit-appearance:none}
+  .hdia:hover{outline:1px solid var(--tenue)}
   .hdia.si{background:var(--tono)}
   .hdia.hoy{box-shadow:0 0 0 2px var(--tinta)}
+  .hdia.mirado{box-shadow:0 0 0 2px var(--tono)}
+
+  /* ── moverse de día en Mi día ── */
+  .dianav{display:flex; gap:8px; flex-wrap:wrap; margin:-4px 0 12px}
+  .dianavb{border:1px solid var(--linea); background:var(--hoja); color:var(--tenue);
+           border-radius:20px; padding:6px 13px; font-size:0.8125rem; cursor:pointer}
+  .dianavb:hover:not(:disabled){border-color:var(--tono); color:var(--tono)}
+  .dianavb:disabled{opacity:.35; cursor:default}
+  .dianavb.ahora{border-color:var(--tono); color:var(--tono); background:var(--tono-claro)}
+  .diaotro{background:var(--tono-claro); border:1px solid var(--linea-f); border-radius:12px;
+           padding:10px 14px; margin:0 0 13px; font-size:0.875rem; line-height:1.45}
   .pct.falta{color:var(--tenue); font-size:0.6875rem}
 
   /* ── ley de atracción ──
