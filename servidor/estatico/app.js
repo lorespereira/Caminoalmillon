@@ -2344,6 +2344,96 @@ function avance(m){
   return Math.max(0, Math.min(100, Math.round(a / meta * 100)));
 }
 
+/* ── ¿vas a tiempo? ───────────────────────────────────────────────────────
+ * Un porcentaje solo no decide nada: 16 de 50 reseñas es bueno si quedan
+ * seis meses y malo si queda una semana. Esto saca los tres números que sí
+ * sirven: cuánto falta, cuántos días quedan, y cuánto toca por semana.
+ * El "deberías ir en" solo sale cuando se sabe desde cuándo se mide: con un
+ * punto de partida inventado, decirle a alguien que va atrasado es mentirle. */
+function _dd(n){ return (n < 10 ? "0" : "") + n; }
+
+/* El último día del mes en curso. Las metas "al mes" no vencen en una fecha
+   escrita: vencen el 31, y el 1 vuelven a empezar de cero, igual que la
+   cifra que las alimenta (ingresos_mes es el mes en curso, no el acumulado).
+   Con una fecha fija quedaban vencidas para siempre al día siguiente. */
+function finMes(){
+  var h = new Date(hoyISO() + "T12:00:00");
+  var f = new Date(h.getFullYear(), h.getMonth() + 1, 0, 12);
+  return f.getFullYear() + "-" + _dd(f.getMonth() + 1) + "-" + _dd(f.getDate());
+}
+
+function fechaLimite(m){ return m.mensual ? finMes() : (m.hasta || ""); }
+
+function diasEntre(a, b){
+  if (!a || !b) return null;
+  return Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000);
+}
+
+function ritmo(m){
+  var p = avance(m);
+  if (p === null) return { estado: "sinnumeros" };
+  if (p >= 100) return { estado: "logrado" };
+
+  var falta = (+m.objetivo || 0) - (+m.actual || 0);
+
+  /* Una meta mensual sí se puede juzgar sin historial: el punto de partida
+     es cero y el día 1, no hay nada que suponer. Es la única donde el
+     "deberías ir en" es exacto. */
+  if (m.mensual){
+    var pri = hoyISO().slice(0, 8) + "01", fin = finMes();
+    var tot = diasEntre(pri, fin), ido = diasEntre(pri, hoyISO());
+    var q = { falta: falta, mensual: true, dias: diasEntre(hoyISO(), fin) };
+    q.porSemana = falta / Math.max(1, q.dias) * 7;
+    q.esperado = (+m.objetivo || 0) * Math.min(1, (ido + 1) / (tot + 1));
+    q.estado = (+m.actual || 0) + 0.0001 >= q.esperado ? "aldia" : "atrasada";
+    return q;
+  }
+
+  var d = diasEntre(hoyISO(), m.hasta);
+  if (d === null) return { estado: "sinfecha", falta: falta };
+  if (d < 0) return { estado: "vencida", falta: falta, dias: -d };
+
+  var r = { falta: falta, dias: d, porSemana: falta / Math.max(1, d) * 7, estado: "" };
+
+  var h = m.hist || [];
+  var ini  = h.length ? h[0].f : null;
+  var base = (m.desde != null && m.desde !== "") ? +m.desde : (h.length ? +h[0].v : null);
+  if (ini && base != null){
+    var total = diasEntre(ini, m.hasta), ido = diasEntre(ini, hoyISO());
+    if (total > 0){
+      r.esperado = base + ((+m.objetivo || 0) - base) * Math.min(1, ido / total);
+      r.estado = (+m.actual || 0) + 0.0001 >= r.esperado ? "aldia" : "atrasada";
+    }
+  }
+  if (!r.estado) r.estado = "encurso";
+  return r;
+}
+
+/* Una cifra que se lee de un vistazo: 3.1 por semana, no 3.142857. */
+function nd(x){
+  var a = Math.abs(x);
+  if (a >= 10) return nf(Math.round(x));
+  return (Math.round(x * 10) / 10).toString().replace(".0", "");
+}
+
+function textoRitmo(m){
+  var r = ritmo(m);
+  if (r.estado === "logrado")    return ["aldia",     "lograda"];
+  if (r.estado === "sinnumeros") return ["",          ""];
+  if (r.estado === "sinfecha")   return ["sinfecha",  "sin fecha · ponle una y te digo si vas a tiempo"];
+  if (r.estado === "vencida")    return ["atrasada",  "venció hace " + r.dias + " día" + (r.dias === 1 ? "" : "s") +
+                                                      " · faltaron " + nd(r.falta)];
+  var cola = r.dias === 0 ? (r.mensual ? "último día del mes" : "vence hoy")
+           : "quedan " + r.dias + " día" + (r.dias === 1 ? "" : "s") +
+             (r.mensual ? " del mes" : "") +
+             " · " + nd(r.porSemana) + " por semana";
+  if (r.estado === "atrasada")
+    return ["atrasada", "atrasada · deberías ir en " + nd(r.esperado) + " · " + cola];
+  if (r.estado === "aldia")
+    return ["aldia", "al día · " + cola];
+  return ["", cola];
+}
+
 function colorAvance(p){
   if (p === null) return "var(--raya)";
   if (p >= 100) return "var(--listo)";
@@ -2518,11 +2608,17 @@ function pintarObjetivos(l){
     return;
   }
 
+  /* Una meta sin número no es una meta: es una decisión o un principio.
+     "TikTok es el canal" o "que la clínica no dependa solo de mí" nunca van
+     a tener un 40%. Mezcladas con las medibles ensuciaban las tres cifras de
+     arriba y cada una mostraba un "falta ponerle números" que no era cierto:
+     no le faltan, no le tocan. Van aparte, al pie, sin barra. */
   var conNumeros = metas.filter(function(m){ return avance(m) !== null; });
-  var logradas = conNumeros.filter(function(m){ return avance(m) >= 100; }).length;
-  var medio = conNumeros.length
-    ? Math.round(conNumeros.reduce(function(t, m){ return t + avance(m); }, 0) / conNumeros.length)
-    : 0;
+  var principios = metas.filter(function(m){ return avance(m) === null; });
+  var logradas  = conNumeros.filter(function(m){ return avance(m) >= 100; }).length;
+  var atrasadas = conNumeros.filter(function(m){
+    var e = ritmo(m).estado; return e === "atrasada" || e === "vencida";
+  }).length;
 
   var cab = el("div", "mescab");
   cab.appendChild(el("div", "nom", "Objetivos"));
@@ -2533,9 +2629,9 @@ function pintarObjetivos(l){
   l.appendChild(cab);
 
   var res = el("div", "obresumen");
-  [[String(metas.length), "metas"],
-   [conNumeros.length + " de " + metas.length, "con número"],
-   [medio + "%", "avance medio"]].forEach(function(p){
+  [[String(conNumeros.length), "metas medibles"],
+   [String(logradas), logradas === 1 ? "lograda" : "logradas"],
+   [String(atrasadas), atrasadas === 1 ? "atrasada" : "atrasadas"]].forEach(function(p){
     var d = el("div");
     d.appendChild(el("span", "n", p[0]));
     d.appendChild(el("span", "e", p[1]));
@@ -2543,8 +2639,26 @@ function pintarObjetivos(l){
   });
   l.appendChild(res);
 
+  /* Lo que vence en el mes y medio que viene, arriba y junto, aunque sea de
+     proyectos distintos. Agrupado solo por proyecto, la compuerta del 31 de
+     enero quedaba enterrada entre metas sin fecha que no corren. */
+  var pronto = conNumeros.filter(function(m){
+    var d = diasEntre(hoyISO(), fechaLimite(m));
+    return d !== null && d <= 45 && avance(m) < 100;
+  }).sort(function(a, b){ return (fechaLimite(a) < fechaLimite(b)) ? -1 : 1; });
+
+  if (pronto.length){
+    l.appendChild(el("div", "obgrupo urge", "vence pronto"));
+    var cp = el("div", "obtabla");
+    pronto.forEach(function(m){ cp.appendChild(filaObjetivo(m, true)); });
+    l.appendChild(cp);
+  }
+
   var porProy = {};
-  metas.forEach(function(m){ (porProy[m.proy] = porProy[m.proy] || []).push(m); });
+  conNumeros.forEach(function(m){
+    if (pronto.indexOf(m) !== -1) return;
+    (porProy[m.proy] = porProy[m.proy] || []).push(m);
+  });
 
   est.proyectos.forEach(function(p){
     var lista = porProy[p.id];
@@ -2554,9 +2668,51 @@ function pintarObjetivos(l){
     lista.forEach(function(m){ caja.appendChild(filaObjetivo(m)); });
     l.appendChild(caja);
   });
+
+  if (principios.length){
+    l.appendChild(el("div", "obgrupo", "decisiones tomadas"));
+    var cd = el("div", "obtabla");
+    principios.forEach(function(m){ cd.appendChild(filaPrincipio(m)); });
+    l.appendChild(cd);
+  }
 }
 
-function filaObjetivo(m){
+/* Un principio se lee y ya. Ni barra, ni «hoy», ni «meta»: lo único que
+   necesita es poder editarse y poder irse cuando deja de valer. */
+function filaPrincipio(m){
+  var fila = el("div", "obfila simple");
+  var izq = el("div");
+  var nom = el("div", "nom", m.titulo);
+  nom.contentEditable = "true";
+  nom.addEventListener("blur", function(){
+    if (nom.textContent.trim() && nom.textContent !== m.titulo){
+      m.titulo = nom.textContent.trim(); guardar();
+    }
+  });
+  izq.appendChild(nom);
+  if (m.cuerpo) izq.appendChild(el("div", "nota", m.cuerpo));
+  var pr = (est.proyectos || []).filter(function(p){ return p.id === m.proy; })[0];
+  var pie = pr ? pr.nombre : "";
+  var dd = diasEntre(hoyISO(), m.hasta);
+  if (dd !== null) pie += (pie ? " · " : "") +
+    (dd < 0 ? "era para hace " + (-dd) + " días"
+            : dd === 0 ? "es para hoy" : "en " + dd + " días");
+  if (pie) izq.appendChild(el("div", "obde", pie));
+  fila.appendChild(izq);
+  var ponle = el("button", "obvolver", "ponerle números");
+  ponle.title = "Si en realidad sí se puede medir, dale una meta y pasa arriba";
+  ponle.addEventListener("click", function(){
+    m.objetivo = 1; m.actual = m.actual || 0; guardar(); pintar();
+  });
+  fila.appendChild(ponle);
+  var qt = el("button", "obx", "×");
+  qt.title = "Borrar";
+  qt.addEventListener("click", function(){ borrar(m.id); });
+  fila.appendChild(qt);
+  return fila;
+}
+
+function filaObjetivo(m, conProyecto){
   var fila = el("div", "obfila");
 
   var izq = el("div");
@@ -2569,6 +2725,10 @@ function filaObjetivo(m){
   });
   izq.appendChild(nom);
   if (m.cuerpo) izq.appendChild(el("div", "nota", m.cuerpo));
+  if (conProyecto){
+    var pr = (est.proyectos || []).filter(function(p){ return p.id === m.proy; })[0];
+    if (pr) izq.appendChild(el("div", "obde", pr.nombre));
+  }
 
   /* Decir de dónde sale el número. Una cifra que cambia sola sin avisar
      parece un fallo; y una que Diego escribió y el puente revirtió en la
@@ -2593,13 +2753,18 @@ function filaObjetivo(m){
   izq.appendChild(marca);
   fila.appendChild(izq);
 
-  var barra, pieTxt;
+  var barra, pieTxt, ritTxt;
   function refrescar(){
     var p = avance(m);
     barra.style.width = (p === null ? 0 : p) + "%";
     barra.style.background = colorAvance(p);
     pieTxt.textContent = p === null ? "falta ponerle números"
       : p + "%" + (m.objetivo ? "  ·  " + nf(m.actual || 0) + " de " + nf(m.objetivo) : "");
+    /* Debajo del porcentaje va lo que de verdad se decide con esto: si el
+       ritmo de hoy llega o no llega a la fecha. */
+    var t = textoRitmo(m);
+    ritTxt.className = "obrit " + t[0];
+    ritTxt.textContent = t[1];
   }
 
   function cifra(etiqueta, clave){
@@ -2650,7 +2815,8 @@ function filaObjetivo(m){
     mov.textContent = (d >= 0 ? "+" : "") + nf(d) + " desde " + h[0].f.slice(5);
   }
   pie.appendChild(mov);
-  zona.appendChild(linea); zona.appendChild(pie);
+  ritTxt = el("div", "obrit");
+  zona.appendChild(linea); zona.appendChild(pie); zona.appendChild(ritTxt);
   fila.appendChild(zona);
 
   var fe = el("div", "obfecha");
@@ -2658,7 +2824,15 @@ function filaObjetivo(m){
   inFe.type = "date";
   inFe.value = m.hasta || "";
   inFe.addEventListener("change", function(){ m.hasta = inFe.value; guardar(); pintar(); });
+  var alMes = el("button", "obmes" + (m.mensual ? " puesta" : ""), "al mes");
+  alMes.type = "button";
+  alMes.title = "Se mide del 1 al último día y vuelve a cero cada mes";
+  alMes.addEventListener("click", function(){
+    m.mensual = !m.mensual; guardar(); pintar();
+  });
+  if (m.mensual) inFe.style.display = "none";
   fe.appendChild(inFe);
+  fe.appendChild(alMes);
   fila.appendChild(fe);
 
   var qt = el("button", "obx", "×");
