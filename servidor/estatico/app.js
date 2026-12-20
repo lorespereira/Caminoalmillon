@@ -137,8 +137,21 @@ function subir(){
     .catch(function(){ aviso("sin conexión · se guardó solo acá", true); })
     .then(function(){
       guardando = false;
-      if (otraVezPendiente){ otraVezPendiente = false; subir(); }
+      if (otraVezPendiente){ otraVezPendiente = false; subir(); return; }
+      if (limpiarPendiente){ limpiarPendiente = false; limpiarFotos(); }
     });
+}
+
+/* Las fotos del tablero no viven dentro del estado, así que borrar un deseo
+   no se lleva su foto: se quedaba ocupando sitio para siempre sin que nadie
+   la vea ni sepa que está. El servidor decide cuáles sobran leyendo el
+   estado YA GUARDADO, por eso esto corre después de que el guardado llegue
+   y nunca antes: antes, el deseo todavía existiría allá y su foto parecería
+   en uso. Si falla no se avisa: es limpieza, no es el trabajo de Diego. */
+var limpiarPendiente = false;
+function limpiarFotos(){
+  fetch("/api/fotos/limpiar", { method: "POST", credentials: "same-origin" })
+    .catch(function(){});
 }
 function proyNombre(pid){
   var p = est.proyectos.find(function(x){ return x.id === pid; });
@@ -3251,6 +3264,7 @@ function subirFoto(cuerpo, aviso_){
     .then(function(r){ return r.json().then(function(j){
       if (!r.ok) throw new Error(j.detail || "no se pudo"); return j; }); })
     .then(function(j){
+      if (deseoEd.foto && deseoEd.foto !== j.id) limpiarPendiente = true;
       deseoEd.foto = j.id;
       pintarFotoDeseo();
       aviso("foto lista · " + Math.round(j.bytes / 1024) + " KB");
@@ -3312,6 +3326,7 @@ document.getElementById("dsFotoBtn").addEventListener("click", function(){
 });
 document.getElementById("dsFotoUrl").addEventListener("click", pedirEnlaceFoto);
 document.getElementById("dsFotoNo").addEventListener("click", function(){
+  if (deseoEd.foto) limpiarPendiente = true;
   deseoEd.foto = ""; pintarFotoDeseo();
 });
 
@@ -3347,6 +3362,7 @@ document.getElementById("dsBorrar").addEventListener("click", function(){
   if (!deseoEd) return;
   if (!confirm("¿Borrar «" + (deseoEd.titulo || "").slice(0, 60) + "»?")) return;
   est.deseos = (est.deseos || []).filter(function(x){ return x.id !== deseoEd.id; });
+  if (deseoEd.foto) limpiarPendiente = true;
   deseoEd = null;
   document.getElementById("dDeseo").close("x");
   guardar(); pintar();

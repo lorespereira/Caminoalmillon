@@ -40,7 +40,7 @@ SECRETO = os.environ.get("SESSION_SECRET_KEY", "")
 # El número sube a mano en cada despliegue que toque app.js o el CSS. El app
 # lo muestra al pie del menú: si Diego dice «veo la 25» y esperábamos la 26,
 # el problema es caché y no un error nuevo. Esa pista ahorró horas.
-VERSION_APP = 50
+VERSION_APP = 51
 
 app = FastAPI(title="Camino al millón")
 app.add_middleware(SessionMiddleware, secret_key=SECRETO or "solo-para-local",
@@ -260,6 +260,27 @@ async def subir_foto(request: Request):
     fid = _secrets.token_hex(10)
     db.guardar_foto(fid, mime, base64.b64encode(chico).decode())
     return {"ok": True, "id": fid, "bytes": len(chico)}
+
+
+@app.post("/api/fotos/limpiar")
+def limpiar_fotos(request: Request):
+    """Borra las fotos que ya no usa ningún deseo del tablero.
+
+    La lista de las que SÍ se usan se arma acá, leyendo el estado de verdad,
+    y no se recibe del cliente: una lista mandada desde afuera con un deseo
+    de menos por un error de sincronización borraría una foto en uso, y de
+    esas no hay copia en ninguna parte.
+    """
+    if not _entro(request):
+        raise HTTPException(status_code=401, detail="no autorizado")
+    estado = db.leer()["estado"] or {}
+    usadas = {d.get("foto") for d in (estado.get("deseos") or []) if d.get("foto")}
+    todas = db.ids_fotos()
+    sueltas = [f for f in todas if f not in usadas]
+    for f in sueltas:
+        db.borrar_foto(f)
+    return {"ok": True, "guardadas": len(todas), "en_uso": len(usadas),
+            "borradas": len(sueltas), "ids": sueltas}
 
 
 @app.get("/foto/{fid}")

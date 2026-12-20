@@ -83,3 +83,13 @@ def leer_foto(id_: str) -> Optional[dict]:
 
 def borrar_foto(id_: str) -> None:
     _db().table(TABLA).delete().eq("id", "foto:" + id_).execute()
+
+
+def ids_fotos() -> list:
+    """Los ids de todas las fotos guardadas, sin traerse los datos.
+
+    Solo la columna "id": traer el estado de cada fila sería traerse las
+    fotos enteras en base64 para contarlas.
+    """
+    r = _db().table(TABLA).select("id").like("id", "foto:%").execute()
+    return [f["id"][5:] for f in (r.data or [])]
