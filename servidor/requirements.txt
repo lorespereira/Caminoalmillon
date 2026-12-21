@@ -9,3 +9,10 @@ httpx==0.27.0
 # Para encoger las imágenes que llegan por enlace: una foto de banco son 4 MB
 # y en una tarjeta de 224 px se ve igual a 560.
 Pillow==10.4.0
+
+# Para abrir las fotos HEIC del iPhone. El --only-binary NO es un adorno: sin
+# él pip se baja el código fuente de 16 MB y trata de compilar libheif, que en
+# el plan gratis de Render no existe; el build se cuelga veinte minutos y
+# muere. Así, o baja la rueda ya hecha para cpython 3.11, o falla en segundos.
+--only-binary=pillow-heif
+pillow-heif==0.21.0
