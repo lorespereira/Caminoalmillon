@@ -626,14 +626,20 @@
   .deseo.letras .pq{color:currentColor; opacity:.62; margin-top:8px}
   .deseo.grande.letras .tt,.deseo.ancho.letras .tt{font-size:1.5rem}
   .deseo.letras .pct{background:rgba(0,0,0,.22); color:currentColor}
-  .deseo .img{position:absolute; inset:0; background-size:cover; background-position:center}
+  /* Las tres valen para la pieza grande del tablero Y para la mini de Inicio.
+     Estaban colgadas solo de .deseo, y fondoDeseo() las usa en las dos: en la
+     tira de Inicio el div de la imagen se quedaba sin position ni tamaño, o
+     sea con cero de alto, y la tira salía en negro. */
+  .deseo .img,.leymini .img{position:absolute; inset:0;
+        background-size:cover; background-position:center}
   /* Sin foto no se deja en gris: un degradado de oro con la inicial enorme
      se ve intencionado, y así el tablero no castiga por no tener imagen. */
-  .deseo .sinfoto{position:absolute; inset:0;
+  .deseo .sinfoto,.leymini .sinfoto{position:absolute; inset:0;
         background:linear-gradient(145deg,#2A2217,#14150E 70%);
         display:flex; align-items:center; justify-content:center}
   .deseo .sinfoto span{font-size:4rem; opacity:.5}
-  .deseo .velo2{position:absolute; inset:0;
+  .leymini .sinfoto span{font-size:2rem; opacity:.5}
+  .deseo .velo2,.leymini .velo2{position:absolute; inset:0;
         background:linear-gradient(to top,rgba(8,8,10,.94) 0%,rgba(8,8,10,.6) 44%,
         rgba(8,8,10,.08) 100%)}
   .deseo .cont{position:absolute; left:0; right:0; bottom:0; padding:14px 14px 18px}
@@ -674,7 +680,7 @@
   .leyband{display:flex; gap:10px; overflow-x:auto; padding:2px 2px 10px;
         margin:0 0 6px; scrollbar-width:none}
   .leyband::-webkit-scrollbar{display:none}
-  .leymini{flex:none; width:118px; aspect-ratio:3/4; min-height:157px; border-radius:12px; overflow:hidden;
+  .leymini{flex:none; width:136px; aspect-ratio:3/4; min-height:181px; border-radius:12px; overflow:hidden;
         position:relative; border:1px solid var(--linea); cursor:pointer; padding:0;
         font-family:inherit; display:block}
   .leymini .tt{position:absolute; left:0; right:0; bottom:0; padding:8px 9px 11px;
