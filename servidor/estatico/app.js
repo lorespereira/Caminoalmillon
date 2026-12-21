@@ -3546,7 +3546,18 @@ document.getElementById("dsArchivo").addEventListener("change", function(ev){
       catch(e){ aviso("no se pudo leer esa imagen", true); return; }
       subirFoto({ datos: datos });
     };
-    img.onerror = function(){ aviso("ese archivo no es una imagen", true); };
+    /* Aquí caían las fotos del iPhone en la Mac. Safari sabe pintar un HEIC
+       en un <img>, así que desde el teléfono esto funcionaba; Chrome no, y
+       el único mensaje era "ese archivo no es una imagen", que además era
+       mentira. Ahora, si el navegador no sabe abrirlo, se manda el archivo
+       tal cual y lo convierte el servidor, que sí sabe de HEIC. */
+    img.onerror = function(){
+      if (f.size > 11 * 1024 * 1024){
+        aviso("esa foto pesa demasiado para mandarla sin encoger", true);
+        return;
+      }
+      subirFoto({ datos: lector.result }, "el navegador no abre ese formato · lo convierte el servidor…");
+    };
     img.src = lector.result;
   };
   lector.readAsDataURL(f);

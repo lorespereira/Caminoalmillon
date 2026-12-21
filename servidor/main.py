@@ -40,7 +40,7 @@ SECRETO = os.environ.get("SESSION_SECRET_KEY", "")
 # El número sube a mano en cada despliegue que toque app.js o el CSS. El app
 # lo muestra al pie del menú: si Diego dice «veo la 25» y esperábamos la 26,
 # el problema es caché y no un error nuevo. Esa pista ahorró horas.
-VERSION_APP = 55
+VERSION_APP = 56
 
 app = FastAPI(title="Camino al millón")
 app.add_middleware(SessionMiddleware, secret_key=SECRETO or "solo-para-local",
@@ -205,9 +205,47 @@ import base64
 import secrets as _secrets
 
 
+# El iPhone guarda las fotos en HEIC, que Pillow sola no sabe abrir. Sin esto
+# una foto del teléfono entraba por el "except" de abajo y se guardaba cruda
+# pero etiquetada como JPEG: subía bien, no daba error, y en el tablero salía
+# el recuadro roto. Peor que fallar.
+try:
+    from pillow_heif import register_heif_opener
+    register_heif_opener()
+    HEIC = True
+except Exception:          # si la rueda no instaló, el resto sigue funcionando
+    HEIC = False
+
+
+# Las primeras letras del archivo dicen qué es de verdad. El navegador manda
+# el tipo que le da la gana y el servidor no debería creerle.
+_FIRMAS = (
+    (b"\xff\xd8\xff", "image/jpeg"),
+    (b"\x89PNG\r\n\x1a\n", "image/png"),
+    (b"GIF87a", "image/gif"),
+    (b"GIF89a", "image/gif"),
+)
+
+
+def _tipo_real(crudo: bytes) -> str:
+    for firma, mime in _FIRMAS:
+        if crudo.startswith(firma):
+            return mime
+    if crudo[:4] == b"RIFF" and crudo[8:12] == b"WEBP":
+        return "image/webp"
+    if crudo[4:12] in (b"ftypheic", b"ftypheix", b"ftyphevc", b"ftypmif1", b"ftypmsf1"):
+        return "image/heic"
+    return ""
+
+
 def _encoger(crudo: bytes, lado: int = 760) -> tuple:
-    """Devuelve (bytes, mime). Si Pillow no está o el archivo no es una imagen
-    que entienda, se devuelve tal cual: mejor una foto pesada que ninguna."""
+    """Devuelve (bytes, mime), siempre JPEG cuando se puede abrir.
+
+    Si no se puede, NO se inventa el tipo: se devuelve el que digan los
+    primeros bytes del archivo, y si no se reconoce ninguno se avisa. Antes
+    acá se devolvía todo como "image/jpeg" pasara lo que pasara, y un HEIC
+    terminaba guardado como un JPEG que no era: el navegador no lo pintaba y
+    no había forma de saber por qué."""
     try:
         import io
         from PIL import Image
@@ -220,7 +258,15 @@ def _encoger(crudo: bytes, lado: int = 760) -> tuple:
         img.save(sal, "JPEG", quality=78, optimize=True)
         return sal.getvalue(), "image/jpeg"
     except Exception:
-        return crudo, "image/jpeg"
+        mime = _tipo_real(crudo)
+        if mime == "image/heic" and not HEIC:
+            raise HTTPException(
+                status_code=400,
+                detail="es una foto HEIC del iPhone y el servidor no pudo abrirla; "
+                       "mándala como JPG o avísame")
+        if not mime:
+            raise HTTPException(status_code=400, detail="eso no parece una imagen")
+        return crudo, mime
 
 
 @app.post("/api/foto")

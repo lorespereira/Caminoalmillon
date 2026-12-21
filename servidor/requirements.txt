@@ -9,3 +9,8 @@ httpx==0.27.0
 # Para encoger las imágenes que llegan por enlace: una foto de banco son 4 MB
 # y en una tarjeta de 224 px se ve igual a 560.
 Pillow==10.4.0
+
+# El iPhone guarda en HEIC. Pillow sola no lo abre, y sin esto una foto del
+# teléfono se guardaba cruda y etiquetada como JPEG: el tablero mostraba el
+# recuadro roto sin dar ningún error.
+pillow-heif==0.18.0
