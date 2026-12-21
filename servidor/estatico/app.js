@@ -1034,9 +1034,70 @@ function tarjetaDeseo(d){
   return b;
 }
 
+/* ── leerlas todas, una por una ──────────────────────────────────────────
+ * El libro no dice "ten un tablero": dice que lo leas y lo sientas todos los
+ * días. El tablero suelto se mira dos segundos y se pasa de largo; una por
+ * una, a pantalla completa y con su "por qué" delante, se lee de verdad.
+ * Avanza con la flecha, con el espacio o tocando la pantalla, y lleva cuenta
+ * para que se sepa cuánto falta y no se abandone a la mitad. */
+var lecN = 0, lecLista = [];
+
+function abrirLectura(){
+  lecLista = (est.deseos || []).filter(function(d){ return !d.logrado; });
+  if (!lecLista.length) lecLista = (est.deseos || []).slice();
+  if (!lecLista.length) return;
+  lecN = 0;
+  document.getElementById("dLectura").showModal();
+  pintarLectura();
+}
+
+function pintarLectura(){
+  var c = document.getElementById("lecCuerpo");
+  if (lecN >= lecLista.length){
+    c.textContent = "";
+    c.className = "leccuerpo fin";
+    c.appendChild(el("div", "lecfin", "✦"));
+    c.appendChild(el("div", "lectt", "Las leíste todas"));
+    c.appendChild(el("div", "lecpq",
+      "Son " + lecLista.length + ". Mañana otra vez: es lo único que el libro "
+      + "pide todos los días."));
+    document.getElementById("lecN").textContent = "";
+    document.getElementById("lecSig").textContent = "Cerrar";
+    return;
+  }
+  var d = lecLista[lecN];
+  c.textContent = "";
+  c.className = "leccuerpo";
+  c.style.backgroundImage = d.foto ? "url(" + urlFoto(d.foto) + ")" : "";
+  var velo = el("div", "lecvelo"); c.appendChild(velo);
+  var caja = el("div", "lecin");
+  caja.appendChild(el("div", "lectt", d.titulo || ""));
+  if (d.porque) caja.appendChild(el("div", "lecpq", d.porque));
+  var sig = proximoPaso(d);
+  if (sig) caja.appendChild(el("div", "lecpaso", "lo siguiente · " + sig.t));
+  c.appendChild(caja);
+  document.getElementById("lecN").textContent = (lecN + 1) + " de " + lecLista.length;
+  document.getElementById("lecSig").textContent = "Siguiente";
+}
+
+function avanzaLectura(){
+  if (lecN >= lecLista.length){ document.getElementById("dLectura").close(); return; }
+  lecN++; pintarLectura();
+}
+document.getElementById("lecSig").addEventListener("click", avanzaLectura);
+document.getElementById("lecCuerpo").addEventListener("click", avanzaLectura);
+document.getElementById("dLectura").addEventListener("keydown", function(e){
+  if (e.key === " " || e.key === "ArrowRight" || e.key === "Enter"){
+    e.preventDefault(); avanzaLectura();
+  }
+});
+
 function pintarLey(l){
   var ds = est.deseos || [];
   var h = el("h2", null, "Lo que estoy construyendo");
+  var leer = el("button", "mas leer", "leerlas todas");
+  leer.addEventListener("click", function(){ abrirLectura(); });
+  h.appendChild(leer);
   var mas = el("button", "mas", "+ agregar");
   mas.addEventListener("click", function(){ abrirDeseo(null); });
   h.appendChild(mas);
@@ -1741,6 +1802,9 @@ function pintarInicio(l){
   var vivos = (est.deseos || []).filter(function(d){ return !d.logrado; });
   if ((est.deseos || []).length){
     var rot = el("div", "leyrot", "lo que estoy construyendo");
+    var lb = el("button", "mas leer", "leerlas");
+    lb.addEventListener("click", function(){ abrirLectura(); });
+    rot.appendChild(lb);
     var vt = el("button", "mas", "ver todo");
     vt.addEventListener("click", function(){ pestana = "ley"; pintar(); window.scrollTo(0,0); });
     rot.appendChild(vt);
