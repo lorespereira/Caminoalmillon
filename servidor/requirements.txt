@@ -13,4 +13,8 @@ Pillow==10.4.0
 # El iPhone guarda en HEIC. Pillow sola no lo abre, y sin esto una foto del
 # teléfono se guardaba cruda y etiquetada como JPEG: el tablero mostraba el
 # recuadro roto sin dar ningún error.
-pillow-heif==0.18.0
+# 0.21.0 y no la última: la 1.x exige Pillow>=13 y acá está la 10.4. Esta
+# trae ruedas para cpython 3.9 a 3.13 y le basta con Pillow>=10.1, así que
+# instala sin compilar nada. La 0.18.0 se quedaba en 3.12 y el build de
+# Render murió con ella.
+pillow-heif==0.21.0
