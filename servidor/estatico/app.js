@@ -2630,6 +2630,96 @@ function finMes(){
 
 function fechaLimite(m){ return m.mensual ? finMes() : (m.hasta || ""); }
 
+/* ── poner una fecha sin pelearse con el calendario ─────────────────────
+ * Un <input type="date"> por fila obliga a abrir el calendario del sistema
+ * y navegar mes a mes para algo que casi siempre es "fin de marzo". Con
+ * cincuenta y seis pasos más las metas, eso es lo que hace que las fechas
+ * no se pongan. Los atajos van a FIN DE MES a propósito: así las escribe
+ * Diego cuando las escribe a mano —31, 30, 28— y así piensa los plazos. */
+function _ultimoDelMes(desplaza){
+  var h = new Date(hoyISO() + "T12:00:00");
+  var d = new Date(h.getFullYear(), h.getMonth() + 1 + desplaza, 0, 12);
+  return d.getFullYear() + "-" + _dd(d.getMonth() + 1) + "-" + _dd(d.getDate());
+}
+
+function fechaCorta(f){
+  if (!f) return "sin fecha";
+  var M = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  var d = new Date(f + "T12:00:00");
+  var anio = d.getFullYear() === new Date(hoyISO() + "T12:00:00").getFullYear()
+           ? "" : " " + String(d.getFullYear()).slice(2);
+  return d.getDate() + " " + M[d.getMonth()] + anio;
+}
+
+var ATAJOS = [
+  ["fin de este mes", function(){ return _ultimoDelMes(0); }],
+  ["fin del que viene", function(){ return _ultimoDelMes(1); }],
+  ["en 3 meses", function(){ return _ultimoDelMes(2); }],
+  ["en 6 meses", function(){ return _ultimoDelMes(5); }],
+  ["fin de año", function(){ return hoyISO().slice(0, 4) + "-12-31"; }],
+  ["en un año", function(){ return _ultimoDelMes(11); }]
+];
+
+/* ctx: { titulo, valor, mensual, conMensual, poner(iso), alMes(bool) } */
+var fechaCtx = null;
+
+function abrirFecha(ctx){
+  fechaCtx = ctx;
+  document.getElementById("feTit").textContent = ctx.titulo || "¿Para cuándo?";
+  pintarFecha();
+  document.getElementById("dFecha").showModal();
+}
+
+function pintarFecha(){
+  var c = document.getElementById("feAtajos");
+  c.textContent = "";
+  var hoy = hoyISO();
+
+  ATAJOS.forEach(function(a){
+    var f = a[1]();
+    var b = el("button", "feop" + (!fechaCtx.mensual && f === fechaCtx.valor ? " puesta" : ""));
+    b.type = "button";
+    b.appendChild(el("span", "fenom", a[0]));
+    b.appendChild(el("span", "fever", fechaCorta(f)));
+    b.addEventListener("click", function(){ eligeFecha(f, false); });
+    c.appendChild(b);
+  });
+
+  if (fechaCtx.conMensual){
+    var m = el("button", "feop ancho" + (fechaCtx.mensual ? " puesta" : ""));
+    m.type = "button";
+    m.appendChild(el("span", "fenom", "al mes, y vuelve a empezar"));
+    m.appendChild(el("span", "fever", "del 1 al " + fechaCorta(finMes())));
+    m.addEventListener("click", function(){ eligeFecha("", true); });
+    c.appendChild(m);
+  }
+
+  var inp = document.getElementById("feExacta");
+  inp.value = fechaCtx.mensual ? "" : (fechaCtx.valor || "");
+  var pie = document.getElementById("fePie");
+  var ref = fechaCtx.mensual ? finMes() : fechaCtx.valor;
+  if (ref){
+    var dd = diasEntre(hoy, ref);
+    pie.textContent = dd < 0 ? "se pasó hace " + (-dd) + " días"
+                    : dd === 0 ? "es hoy"
+                    : "faltan " + dd + " día" + (dd === 1 ? "" : "s");
+  } else pie.textContent = "sin fecha no se puede saber si vas a tiempo";
+}
+
+function eligeFecha(f, mensual){
+  fechaCtx.valor = f; fechaCtx.mensual = !!mensual;
+  fechaCtx.poner(f, !!mensual);
+  document.getElementById("dFecha").close();
+  pintar();
+}
+
+document.getElementById("feExacta").addEventListener("change", function(){
+  if (this.value) eligeFecha(this.value, false);
+});
+document.getElementById("feQuitar").addEventListener("click", function(){
+  eligeFecha("", false);
+});
+
 function diasEntre(a, b){
   if (!a || !b) return null;
   return Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000);
@@ -3094,35 +3184,31 @@ function filaObjetivo(m, conProyecto){
   fila.appendChild(zona);
 
   var fe = el("div", "obfecha");
-  var inFe = el("input");
-  inFe.type = "date";
-  inFe.value = m.hasta || "";
-  inFe.addEventListener("change", function(){
-    m.hasta = inFe.value;
-    /* Tocar la fecha ya es revisarla: deja de ser propuesta. */
-    if (m.fechaSug) delete m.fechaSug;
-    guardar(); pintar();
+  /* Un botón que abre los atajos, en vez del calendario del sistema. */
+  var bFe = el("button", "obfe" + (m.fechaSug ? " sug" : "") + (m.mensual ? " mes" : ""),
+                m.mensual ? "al mes" : fechaCorta(m.hasta));
+  bFe.type = "button";
+  bFe.title = "Cambiar la fecha";
+  bFe.addEventListener("click", function(){
+    abrirFecha({
+      titulo: m.titulo, valor: m.hasta || "", mensual: !!m.mensual, conMensual: true,
+      poner: function(f, mensual){
+        m.hasta = f; m.mensual = mensual;
+        if (m.fechaSug) delete m.fechaSug;   // tocarla ya es revisarla
+        guardar();
+      }
+    });
   });
+  fe.appendChild(bFe);
   /* Las fechas que puse yo van marcadas hasta que Diego las mire. Una fecha
-     inventada por mí y una decidida por él no valen lo mismo, y la pantalla
-     tiene que poder distinguirlas: si no, en un mes no se sabe cuál es cuál. */
+     inventada por mí y una decidida por él no valen lo mismo. */
   if (m.fechaSug){
-    inFe.classList.add("sug");
     var ok = el("button", "obsug", "propuesta ✓");
     ok.type = "button";
-    ok.title = "Esta fecha la puse yo. Tócala para darla por buena, o cambia la fecha.";
+    ok.title = "Esta fecha la puse yo. Tócala para darla por buena, o cámbiala.";
     ok.addEventListener("click", function(){ delete m.fechaSug; guardar(); pintar(); });
     fe.appendChild(ok);
   }
-  var alMes = el("button", "obmes" + (m.mensual ? " puesta" : ""), "al mes");
-  alMes.type = "button";
-  alMes.title = "Se mide del 1 al último día y vuelve a cero cada mes";
-  alMes.addEventListener("click", function(){
-    m.mensual = !m.mensual; guardar(); pintar();
-  });
-  if (m.mensual) inFe.style.display = "none";
-  fe.appendChild(inFe);
-  fe.appendChild(alMes);
   fila.appendChild(fe);
 
   var qt = el("button", "obx", "×");
@@ -3495,11 +3581,18 @@ function pintarPasosDeseo(){
     tx.type = "text"; tx.value = ps.t || ""; tx.placeholder = "qué hay que hacer";
     tx.addEventListener("input", function(){ ps.t = tx.value; });
     /* El deseo no lleva fecha —no se audita un deseo— pero el paso sí: un
-       paso sin cuándo no es un paso, es una intención. */
-    var fe = document.createElement("input");
-    fe.type = "date"; fe.className = "dsfe"; fe.value = ps.f || "";
+       paso sin cuándo no es un paso, es una intención. Mismo selector de
+       atajos que las metas: acá hay cincuenta y seis fechas y con el
+       calendario del sistema no se ponen nunca. */
+    var fe = el("button", "dsfe" + (ps.f ? "" : " vacia"), fechaCorta(ps.f));
+    fe.type = "button";
     fe.title = "Para cuándo este paso";
-    fe.addEventListener("change", function(){ ps.f = fe.value; pintarPasosDeseo(); });
+    fe.addEventListener("click", function(){
+      abrirFecha({
+        titulo: ps.t || "Este paso", valor: ps.f || "", conMensual: false,
+        poner: function(f){ ps.f = f; pintarPasosDeseo(); }
+      });
+    });
     var qt = el("button", "qt", "×"); qt.type = "button";
     qt.addEventListener("click", function(){
       deseoEd.pasos.splice(i, 1); pintarPasosDeseo();

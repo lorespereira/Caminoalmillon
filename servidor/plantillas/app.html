@@ -716,8 +716,11 @@
   .dspasos{margin-top:6px; display:flex; flex-direction:column; gap:6px}
   .dspaso{display:flex; align-items:center; gap:9px}
   .dspaso input[type=text]{flex:1; margin-top:0; min-width:0}
-  .dspaso .dsfe{flex:none; width:138px; margin-top:0 !important; font-family:var(--num);
-                font-size:0.8125rem}
+  .dspaso .dsfe{flex:none; width:112px; border:1px solid var(--linea); background:var(--fondo);
+                color:var(--tinta); border-radius:8px; padding:7px 4px; cursor:pointer;
+                font-family:var(--num); font-size:0.8125rem; text-align:center}
+  .dspaso .dsfe:hover{border-color:var(--tono); color:var(--tono)}
+  .dspaso .dsfe.vacia{color:var(--tenue); border-style:dashed}
   @media(max-width:560px){
     .dspaso{flex-wrap:wrap}
     .dspaso input[type=text]{flex:1 1 100%; order:1}
@@ -881,6 +884,25 @@
            text-transform:uppercase; color:var(--tenue); margin:26px 0 8px}
   .obtabla{background:var(--hoja); border:1px solid var(--linea-f); border-radius:7px;
            overflow:hidden; margin-bottom:6px}
+  /* ── elegir fecha con atajos ── */
+  .featajos{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px}
+  .feop{display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+        border:1.5px solid var(--linea); background:var(--fondo); border-radius:11px;
+        padding:10px 12px; cursor:pointer; text-align:left; font-family:inherit}
+  .feop.ancho{grid-column:1/-1}
+  .feop.puesta{border-color:var(--tono); background:var(--tono-claro)}
+  .fenom{font-size:0.875rem; color:var(--tinta)}
+  .fever{font-family:var(--num); font-size:0.8125rem; font-weight:700; color:var(--tono)}
+  .fepie{margin-top:10px; font-size:0.8125rem; color:var(--tenue)}
+
+  /* el botón que la abre, en la fila de la meta */
+  .obfe{width:100%; border:1px solid var(--linea); background:var(--hoja);
+        color:var(--tinta); border-radius:9px; padding:8px 6px; cursor:pointer;
+        font-family:var(--num); font-size:0.8438rem; text-align:center}
+  .obfe:hover{border-color:var(--tono); color:var(--tono)}
+  .obfe.sug{border-color:var(--ambar); border-style:dashed}
+  .obfe.mes{border-color:var(--tono); color:var(--tono); background:var(--tono-claro)}
+
   /* ── el ritmo, debajo de la barra ── */
   .obrit{font-size:0.75rem; color:var(--tenue); margin-top:3px; line-height:1.35}
   .obrit.aldia{color:var(--listo)}
@@ -1025,6 +1047,18 @@
   <div class="acc"><button type="submit" class="no" value="x">Cancelar</button>
     <button type="button" class="no" id="hbBorrar">Quitar</button>
     <button type="submit" class="ok" value="ok">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dFecha"><form method="dialog" class="dlg">
+  <h3 id="feTit">¿Para cuándo?</h3>
+  <div class="featajos" id="feAtajos"></div>
+  <label style="margin-top:14px">O una fecha exacta
+    <input type="date" id="feExacta"></label>
+  <div class="fepie" id="fePie"></div>
+  <div class="acc">
+    <button type="submit" class="no" value="x">Cancelar</button>
+    <button type="button" class="no" id="feQuitar">Sin fecha</button>
+  </div>
 </form></dialog>
 
 <dialog id="dLectura"><div class="lecdlg">
