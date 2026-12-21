@@ -7,7 +7,11 @@ services:
     # GitHub Pages publica, y se mantiene como respaldo hasta que el nuevo
     # esté probado en los dos aparatos.
     rootDir: servidor
-    buildCommand: pip install -r requirements.txt
+    # pillow-heif va aparte y con "|| true" a propósito: sirve para abrir las
+    # fotos HEIC del iPhone, pero si esa rueda no instala NO debe tumbar el
+    # despliegue. main.py la importa dentro de un try y sin ella simplemente
+    # avisa que no pudo abrir el archivo, que es mejor que no desplegar.
+    buildCommand: pip install -r requirements.txt && (pip install pillow-heif==0.21.0 || echo "sin HEIC")
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: PYTHON_VERSION
