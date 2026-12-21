@@ -2654,10 +2654,12 @@ function fechaCorta(f){
 var ATAJOS = [
   ["fin de este mes", function(){ return _ultimoDelMes(0); }],
   ["fin del que viene", function(){ return _ultimoDelMes(1); }],
-  ["en 3 meses", function(){ return _ultimoDelMes(2); }],
-  ["en 6 meses", function(){ return _ultimoDelMes(5); }],
+  /* _ultimoDelMes(N) es el último día de dentro de N meses, así que "en 3
+     meses" es 3 y no 2: con 2 daba el 28 de febrero desde diciembre. */
+  ["en 3 meses", function(){ return _ultimoDelMes(3); }],
+  ["en 6 meses", function(){ return _ultimoDelMes(6); }],
   ["fin de año", function(){ return hoyISO().slice(0, 4) + "-12-31"; }],
-  ["en un año", function(){ return _ultimoDelMes(11); }]
+  ["en un año", function(){ return _ultimoDelMes(12); }]
 ];
 
 /* ctx: { titulo, valor, mensual, conMensual, poner(iso), alMes(bool) } */
@@ -2675,8 +2677,14 @@ function pintarFecha(){
   c.textContent = "";
   var hoy = hoyISO();
 
+  /* En diciembre "fin de este mes" y "fin de año" son el mismo día. Dos
+     botones idénticos ocupan sitio y hacen dudar de cuál es cuál, así que
+     el repetido no se dibuja. */
+  var vistas = {};
   ATAJOS.forEach(function(a){
     var f = a[1]();
+    if (vistas[f]) return;
+    vistas[f] = 1;
     var b = el("button", "feop" + (!fechaCtx.mensual && f === fechaCtx.valor ? " puesta" : ""));
     b.type = "button";
     b.appendChild(el("span", "fenom", a[0]));
