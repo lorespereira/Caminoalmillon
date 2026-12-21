@@ -1228,19 +1228,58 @@ function nombreDia(f){
 function valHabito(f, id){ return +((est.dias || {})[f] || {})[id] || 0; }
 function cumplido(h, v){ return h.tipo === "si" ? v >= 1 : v >= (+h.meta || 1); }
 
+/* ── los días en que toca cada hábito ────────────────────────────────────
+ * "Escribir a Pacientes" es de lunes a viernes. Sin esto, el domingo contaba
+ * como fallado: la tira salía con huecos que no eran huecos y la racha se
+ * rompía cada fin de semana sin que Diego hiciera nada mal. Un hábito que te
+ * castiga por cumplirlo se termina borrando.
+ *
+ * h.sem es una lista de días (0 domingo … 6 sábado). Sin h.sem = todos los
+ * días, que es como nacieron los doce que ya tiene. */
+var DIAS_SEM = [["L",1],["M",2],["X",3],["J",4],["V",5],["S",6],["D",0]];
+
+function diaSemana(f){ return new Date(f + "T12:00:00").getDay(); }
+
+function toca(h, f){
+  if (!h.sem || !h.sem.length) return true;
+  return h.sem.indexOf(diaSemana(f)) !== -1;
+}
+
+/* Los que tocan ese día, que es sobre los que se cuenta y se puntúa. */
+function habitosDe(f){
+  return habitos().filter(function(h){ return toca(h, f); });
+}
+
+function nombraSem(h){
+  if (!h.sem || !h.sem.length || h.sem.length === 7) return "";
+  var s = h.sem.slice().sort();
+  if (s.join() === "1,2,3,4,5") return "lun a vie";
+  if (s.join() === "0,6") return "fines de semana";
+  return DIAS_SEM.filter(function(x){ return s.indexOf(x[1]) !== -1; })
+                 .map(function(x){ return x[0]; }).join(" ");
+}
+
 /* La racha cuenta hacia atrás desde ayer y se corta en el primer día que
    falte. Hoy no cuenta en contra: a las nueve de la mañana todavía no ha
    fallado nadie, y una racha que se rompe sola al amanecer no motiva. */
 function rachaHabito(h){
-  var n = 0, d = new Date();
+  var n = 0, d = new Date(), saltados = 0;
   d.setDate(d.getDate() - 1);
   for (var i = 0; i < 400; i++){
     var f = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    /* Un día en que no tocaba no suma ni corta: se pasa de largo. Así un
+       hábito de lunes a viernes mantiene la racha a través del domingo. */
+    if (!toca(h, f)){
+      d.setDate(d.getDate() - 1);
+      if (++saltados > 14) break;   // ni un hábito de un solo día se busca eterno
+      continue;
+    }
+    saltados = 0;
     if (!cumplido(h, valHabito(f, h.id))) break;
     n++; d.setDate(d.getDate() - 1);
   }
   var hoy = hoyISO();
-  if (cumplido(h, valHabito(hoy, h.id))) n++;
+  if (toca(h, hoy) && cumplido(h, valHabito(hoy, h.id))) n++;
   return n;
 }
 
@@ -1312,7 +1351,7 @@ function dibujarRueda(valores, lado){
    que te bañaste es exactamente el trámite que hace que nadie marque nada.
    Acá se tacha de un toque, sin salir de la primera pantalla. */
 function widgetHoy(){
-  var hoy = hoyISO(), dia = diaDe(hoy), hs = habitos();
+  var hoy = hoyISO(), dia = diaDe(hoy), hs = habitosDe(hoy);
   var caja = el("div", "ladohoy");
   var cab = el("div", "lhcab");
   var hechos = hs.filter(function(h){ return cumplido(h, +dia[h.id] || 0); }).length;
@@ -1490,8 +1529,9 @@ function pintarMiDia(l){
   }
 
   var dia = diaDe(fv);
+  var tocan = habitosDe(fv), hoyNo = habitos().length - tocan.length;
   var caja2 = el("div", "habitos");
-  habitos().forEach(function(hb){
+  tocan.forEach(function(hb){
     var v = +dia[hb.id] || 0;
     var ok = cumplido(hb, v);
     var f = el("div", "hab" + (ok ? " ok" : ""));
@@ -1539,10 +1579,12 @@ function pintarMiDia(l){
   });
   l.appendChild(caja2);
 
-  var hechos = habitos().filter(function(hb){ return cumplido(hb, +dia[hb.id] || 0); }).length;
+  var hechos = tocan.filter(function(hb){ return cumplido(hb, +dia[hb.id] || 0); }).length;
   l.appendChild(el("div", "ruedapie",
-    hechos + " de " + habitos().length + (esHoy ? " hoy." : " ese día.") +
-    (hechos === habitos().length ? "  Día completo." : "")));
+    hechos + " de " + tocan.length + (esHoy ? " hoy." : " ese día.") +
+    (tocan.length && hechos === tocan.length ? "  Día completo." : "") +
+    (hoyNo ? "  " + hoyNo + (hoyNo === 1 ? " hábito no toca" : " hábitos no tocan") +
+             " este día; siguen ahí." : "")));
 
   /* ── las últimas dos semanas, HÁBITO POR HÁBITO ──
      La tira del total decía "4 de 11" y nada más: no se veía CUÁL se sostiene
@@ -1560,8 +1602,21 @@ function pintarMiDia(l){
     var fila = el("div", "hhfila");
     fila.appendChild(el("span", "hhico", hb.ico || "•"));
     var tira = el("div", "hhtira");
-    var n = 0;
+    var n = 0, deCuantos = 0;
     fechas.forEach(function(f){
+      /* Día que no tocaba: casilla apagada, ni verde ni hueco. Contarlo como
+         fallo es exactamente el error que esto viene a arreglar. */
+      if (!toca(hb, f)){
+        var nt = el("button", "hdia notoca" + (f === fv ? " mirado" : ""));
+        nt.type = "button";
+        nt.title = hb.nombre + " · " + nombreDia(f) + " · no toca";
+        nt.addEventListener("click", function(){
+          diaVer = (f === hoy) ? null : f; pintar(); window.scrollTo(0, 0);
+        });
+        tira.appendChild(nt);
+        return;
+      }
+      deCuantos++;
       var ok = cumplido(hb, valHabito(f, hb.id));
       if (ok) n++;
       /* Tocar la casilla lleva a ese día. Es el gesto natural: uno ve el
@@ -1578,7 +1633,10 @@ function pintarMiDia(l){
       tira.appendChild(c);
     });
     fila.appendChild(tira);
-    fila.appendChild(el("span", "hhn", n + "/14"));
+    var et = el("span", "hhn", n + "/" + deCuantos);
+    var ns = nombraSem(hb);
+    if (ns) et.title = hb.nombre + " · solo " + ns;
+    fila.appendChild(et);
     tabla.appendChild(fila);
   });
   l.appendChild(tabla);
@@ -1638,7 +1696,7 @@ function abrirHabito(id){
   document.getElementById("hbMeta").value = habEd.meta || 1;
   document.getElementById("hbBorrar").style.display = h ? "" : "none";
   emoCat = "Todos"; emoQ = ""; document.getElementById("hbBusca").value = "";
-  pintarEmojis(); pintarTipos();
+  pintarEmojis(); pintarTipos(); pintarSem();
   document.getElementById("dHabito").showModal();
 }
 
@@ -1717,6 +1775,47 @@ document.getElementById("hbIco").addEventListener("input", function(){
   habEd.ico = this.value.trim();
   pintarEmojis();
 });
+
+/* Los siete días, para marcar en cuáles toca. Atajos arriba porque
+   "lun a vie" es el caso de nueve de cada diez y tocarlo cinco veces para
+   algo tan común invita a no usarlo. */
+function pintarSem(){
+  var c = document.getElementById("hbSem");
+  c.textContent = "";
+  var todos = !habEd.sem || !habEd.sem.length || habEd.sem.length === 7;
+
+  [["todos los días", null], ["lun a vie", [1,2,3,4,5]], ["fin de semana", [0,6]]]
+    .forEach(function(a){
+      var puesta = a[1] === null ? todos
+        : (habEd.sem || []).slice().sort().join() === a[1].slice().sort().join();
+      var b = el("button", "semfast" + (puesta ? " puesta" : ""), a[0]);
+      b.type = "button";
+      b.addEventListener("click", function(){
+        if (a[1] === null) delete habEd.sem; else habEd.sem = a[1].slice();
+        pintarSem();
+      });
+      c.appendChild(b);
+    });
+
+  var fila = el("div", "semdias");
+  DIAS_SEM.forEach(function(x){
+    var puesto = todos || habEd.sem.indexOf(x[1]) !== -1;
+    var b = el("button", "semd" + (puesto ? " puesta" : ""), x[0]);
+    b.type = "button";
+    b.addEventListener("click", function(){
+      /* Partir de los siete cuando no había nada: si no, el primer toque
+         dejaría el hábito con un solo día, que nunca es lo que se quiere. */
+      var ds = (habEd.sem && habEd.sem.length) ? habEd.sem.slice() : [0,1,2,3,4,5,6];
+      var i = ds.indexOf(x[1]);
+      if (i === -1) ds.push(x[1]); else ds.splice(i, 1);
+      if (!ds.length) return;      // sin ningún día el hábito no existe
+      if (ds.length === 7) delete habEd.sem; else habEd.sem = ds;
+      pintarSem();
+    });
+    fila.appendChild(b);
+  });
+  c.appendChild(fila);
+}
 
 function pintarTipos(){
   var c = document.getElementById("hbTipos");

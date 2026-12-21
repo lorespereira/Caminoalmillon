@@ -418,6 +418,18 @@
   .emoin{width:84px !important; text-align:center; font-size:1.75rem !important;
          padding:6px 4px !important; margin-top:0 !important}
   .emonota{font-size:0.8125rem; color:var(--tenue)}
+  /* ── en qué días toca el hábito ── */
+  .hbsem{margin-top:7px}
+  .semfast{border:1px solid var(--linea); background:var(--fondo); color:var(--tenue);
+           border-radius:20px; padding:5px 11px; font-size:0.8125rem; cursor:pointer;
+           margin:0 6px 8px 0}
+  .semfast.puesta{border-color:var(--tono); color:var(--tono); background:var(--tono-claro)}
+  .semdias{display:flex; gap:6px; margin-top:2px}
+  .semd{flex:1; height:42px; border:1.5px solid var(--linea); border-radius:10px;
+        background:var(--fondo); color:var(--tenue); font-size:0.875rem; font-weight:600;
+        cursor:pointer; padding:0}
+  .semd.puesta{border-color:var(--tono); color:var(--tono); background:var(--tono-claro)}
+
   .emobus{margin-top:10px !important}
   .emocats{display:flex; gap:6px; overflow-x:auto; padding:9px 0 2px; scrollbar-width:none}
   .emocats::-webkit-scrollbar{display:none}
@@ -582,6 +594,8 @@
   .hdia.si{background:var(--tono)}
   .hdia.hoy{box-shadow:0 0 0 2px var(--tinta)}
   .hdia.mirado{box-shadow:0 0 0 2px var(--tono)}
+  /* Ni verde ni hueco: ese día simplemente no contaba. */
+  .hdia.notoca{background:transparent; border:1px dashed var(--raya)}
 
   /* ── moverse de día en Mi día ── */
   .dianav{display:flex; gap:8px; flex-wrap:wrap; margin:-4px 0 12px}
@@ -1003,6 +1017,8 @@
   <input id="hbBusca" class="emobus" placeholder="Buscar: agua, correr, leer, plata…" autocomplete="off">
   <div class="emocats" id="hbCats"></div>
   <div class="emogrid" id="hbEmojis"></div>
+  <label style="margin-top:14px">Qué días toca</label>
+  <div class="hbsem" id="hbSem"></div>
   <label style="margin-top:14px">Cómo se mide</label>
   <div class="objops" id="hbTipos"></div>
   <label id="hbMetaLbl">Cuántos al día<input id="hbMeta" type="number" min="1" step="1"></label>
