@@ -11,7 +11,12 @@ services:
     # fotos HEIC del iPhone, pero si esa rueda no instala NO debe tumbar el
     # despliegue. main.py la importa dentro de un try y sin ella simplemente
     # avisa que no pudo abrir el archivo, que es mejor que no desplegar.
-    buildCommand: pip install -r requirements.txt && (pip install pillow-heif==0.21.0 || echo "sin HEIC")
+    # --only-binary es la parte importante: sin eso pip se baja el código
+    # fuente de 16 MB y trata de compilar libheif, que en el plan gratis no
+    # existe. Colgaba casi veinte minutos y tumbaba el despliegue entero.
+    # Así, o baja la rueda ya hecha en segundos, o falla rápido y el "||"
+    # deja pasar el despliegue sin HEIC.
+    buildCommand: pip install -r requirements.txt && (pip install --only-binary=:all: pillow-heif==0.21.0 || echo "sin HEIC")
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: PYTHON_VERSION
