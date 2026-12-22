@@ -975,9 +975,12 @@ function proximoPaso(d){
   return ps[0];
 }
 
-/* El tamaño y el color de cada pieza salen del id, no del azar: así el
-   tablero se ve igual cada vez que se abre. Un collage que se recoloca solo
-   en cada visita marea y deja de reconocerse. */
+/* El COLOR de cada pieza sale del id, no del azar: así el tablero se ve
+   igual cada vez que se abre. Un collage que se recoloca solo en cada visita
+   marea y deja de reconocerse.
+   El TAMAÑO ya no: era un mosaico de piezas de 2, 3 y 4 filas y, con quince,
+   comparar unas con otras costaba —parecía que las grandes importaban más,
+   y no es así: todas son lo mismo. Ahora todas miden igual. */
 function semilla(s){
   var h = 0;
   for (var i = 0; i < (s || "").length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
@@ -989,8 +992,7 @@ var PALETAS = [["#15161A", "#E8B25C"], ["#E8B25C", "#1A1509"],
 function tarjetaDeseo(d){
   var a = avanceDeseo(d);
   var s = semilla(d.id || d.titulo);
-  var forma = ["", "", "", " ancho", " alto", " grande"][s % 6];
-  var b = el("button", "deseo" + forma + (d.logrado ? " logrado" : "") +
+  var b = el("button", "deseo" + (d.logrado ? " logrado" : "") +
                        (d.foto ? "" : " letras"));
   if (d.foto){
     fondoDeseo(b, d);

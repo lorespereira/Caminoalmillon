@@ -622,23 +622,22 @@
   .leytotal .d b{display:block; font-size:1rem}
   .leytotal .d span{font-size:0.8125rem; color:var(--tenue)}
 
-  /* El mosaico: piezas de tamaños distintos, como un tablero de corcho. Las
-     filas son de 112 px y cada pieza ocupa 2, 3 o 4 según su forma. */
-  .leygrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(164px,1fr));
-        grid-auto-rows:112px; gap:12px}
-  .deseo{position:relative; border-radius:16px; overflow:hidden; grid-row:span 3;
+  /* Todas del mismo tamaño. Antes era un mosaico de piezas de 2, 3 y 4 filas
+     y se veía bonito, pero con quince piezas la vista no las puede comparar:
+     las grandes parecen más importantes cuando todas valen lo mismo. Con
+     aspect-ratio en vez de filas fijas, la proporción se mantiene en el
+     teléfono y en la pantalla ancha sin tocar nada. */
+  .leygrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(188px,1fr));
+        gap:12px}
+  .deseo{position:relative; aspect-ratio:3/4; border-radius:16px; overflow:hidden;
         border:1px solid var(--linea); background:var(--hoja); cursor:pointer;
         padding:0; font-family:inherit; text-align:left; display:block; width:100%}
-  .deseo.ancho{grid-column:span 2; grid-row:span 2}
-  .deseo.alto{grid-row:span 4}
-  .deseo.grande{grid-column:span 2; grid-row:span 4}
   /* Las piezas de solo letras no llevan velo ni degradado: el texto va
      centrado y grande, como un recorte de revista. */
   .deseo.letras .cont{position:static; display:flex; flex-direction:column;
         justify-content:center; height:100%; padding:20px 18px}
   .deseo.letras .tt{font-size:1.25rem; line-height:1.2; letter-spacing:-.01em}
   .deseo.letras .pq{color:currentColor; opacity:.62; margin-top:8px}
-  .deseo.grande.letras .tt,.deseo.ancho.letras .tt{font-size:1.5rem}
   .deseo.letras .pct{background:rgba(0,0,0,.22); color:currentColor}
   /* Las tres valen para la pieza grande del tablero Y para la mini de Inicio.
      Estaban colgadas solo de .deseo, y fondoDeseo() las usa en las dos: en la
