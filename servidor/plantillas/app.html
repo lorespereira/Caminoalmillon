@@ -632,6 +632,19 @@
   .deseo{position:relative; aspect-ratio:3/4; border-radius:16px; overflow:hidden;
         border:1px solid var(--linea); background:var(--hoja); cursor:pointer;
         padding:0; font-family:inherit; text-align:left; display:block; width:100%}
+  /* ── ordenar a mano ── */
+  /* touch-action:none es lo que hace que el dedo arrastre la pieza en vez de
+     desplazar la página. Va SOLO con el modo encendido: puesto siempre, el
+     tablero no se podría recorrer en el teléfono. */
+  .leygrid.ordenando .deseo{touch-action:none; cursor:grab;
+        user-select:none; -webkit-user-select:none; transition:transform .12s ease}
+  .leygrid.ordenando .deseo.agarrada{cursor:grabbing; z-index:5; opacity:.93;
+        transition:none; box-shadow:0 16px 38px rgba(0,0,0,.55)}
+  .leygrid.ordenando .deseoed{display:none}
+  .ordenaviso{background:var(--tono-claro); border:1px solid var(--linea-f);
+        border-radius:12px; padding:11px 14px; margin:0 0 13px;
+        font-size:0.875rem; line-height:1.45}
+
   /* Las piezas de solo letras no llevan velo ni degradado: el texto va
      centrado y grande, como un recorte de revista. */
   .deseo.letras .cont{position:static; display:flex; flex-direction:column;

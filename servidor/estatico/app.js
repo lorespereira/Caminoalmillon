@@ -1027,7 +1027,7 @@ function tarjetaDeseo(d){
   var ba = el("div", "barra");
   var in_ = el("i"); in_.style.width = (avanceOcero(d) * 100) + "%";
   ba.appendChild(in_); b.appendChild(ba);
-  b.addEventListener("click", function(){ abrirDeseo(d.id); });
+  b.addEventListener("click", function(){ if (!ordenando) abrirDeseo(d.id); });
 
   /* Botón propio y visible. Tocar la pieza ya abría el editor, pero nada lo
      decía: en un tablero uno espera mirar, no que todo sea un botón. */
@@ -1094,9 +1094,81 @@ document.getElementById("dLectura").addEventListener("keydown", function(e){
   }
 });
 
+/* Ordenar a mano. Va con un botón que enciende el modo y no con "mantener
+   pulsado" porque en el teléfono las dos cosas pelean: para que el dedo
+   arrastre la pieza en vez de desplazar la página hay que apagar el scroll
+   ANTES de que empiece el gesto, y eso no se puede decidir a mitad de un
+   toque largo. Con el modo encendido queda claro qué hace cada toque. */
+var ordenando = false;
+
+function piezaBajo(grid, yo, x, y){
+  var ns = grid.children;
+  for (var i = 0; i < ns.length; i++){
+    if (ns[i] === yo) continue;
+    var r = ns[i].getBoundingClientRect();
+    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return ns[i];
+  }
+  return null;
+}
+
+function guardarOrden(grid){
+  var mapa = {};
+  (est.deseos || []).forEach(function(d){ mapa[d.id] = d; });
+  var nuevo = [];
+  Array.prototype.forEach.call(grid.children, function(n){
+    var d = mapa[n.getAttribute("data-id")];
+    if (d){ nuevo.push(d); delete mapa[d.id]; }
+  });
+  /* Lo que no estuviera en la pantalla no se pierde: va al final. */
+  Object.keys(mapa).forEach(function(k){ nuevo.push(mapa[k]); });
+  est.deseos = nuevo;
+  guardar();
+}
+
+function arrastrable(nodo, grid){
+  var vivo = false, px = 0, py = 0;
+
+  nodo.addEventListener("pointerdown", function(e){
+    if (e.button != null && e.button !== 0) return;
+    vivo = true; px = e.clientX; py = e.clientY;
+    try { nodo.setPointerCapture(e.pointerId); } catch (err){}
+    nodo.classList.add("agarrada");
+    e.preventDefault();
+  });
+
+  nodo.addEventListener("pointermove", function(e){
+    if (!vivo) return;
+    nodo.style.transform = "translate(" + (e.clientX - px) + "px," +
+                           (e.clientY - py) + "px) scale(1.05)";
+    var otro = piezaBajo(grid, nodo, e.clientX, e.clientY);
+    if (!otro) return;
+    var ns = Array.prototype.slice.call(grid.children);
+    if (ns.indexOf(otro) < ns.indexOf(nodo)) grid.insertBefore(nodo, otro);
+    else grid.insertBefore(nodo, otro.nextSibling);
+    /* La pieza acaba de cambiar de sitio: si no se reinicia el origen, el
+       desplazamiento se suma al salto y la pieza se va volando. */
+    px = e.clientX; py = e.clientY;
+    nodo.style.transform = "scale(1.05)";
+  });
+
+  function soltar(){
+    if (!vivo) return;
+    vivo = false;
+    nodo.style.transform = "";
+    nodo.classList.remove("agarrada");
+    guardarOrden(grid);
+  }
+  nodo.addEventListener("pointerup", soltar);
+  nodo.addEventListener("pointercancel", soltar);
+}
+
 function pintarLey(l){
   var ds = est.deseos || [];
   var h = el("h2", null, "Lo que estoy construyendo");
+  var ord = el("button", "mas" + (ordenando ? " leer" : ""),
+               ordenando ? "listo" : "ordenar");
+  ord.addEventListener("click", function(){ ordenando = !ordenando; pintar(); });
+  h.appendChild(ord);
   var leer = el("button", "mas leer", "leerlas todas");
   leer.addEventListener("click", function(){ abrirLectura(); });
   h.appendChild(leer);
@@ -1132,13 +1204,22 @@ function pintarLey(l){
   tot.appendChild(dd);
   l.appendChild(tot);
 
-  /* Los logrados al final: lo que falta tiene que estar arriba, pero lo ya
-     conseguido no se esconde — verlo es la mitad de para qué sirve esto. */
-  var g = el("div", "leygrid");
-  ds.slice().sort(function(a, b){
-    if (!!a.logrado !== !!b.logrado) return a.logrado ? 1 : -1;
-    return avanceOcero(b) - avanceOcero(a);
-  }).forEach(function(d){ g.appendChild(tarjetaDeseo(d)); });
+  if (ordenando){
+    l.appendChild(el("div", "ordenaviso",
+      "Arrastra las piezas al sitio que quieras. Se guarda solo. " +
+      "Mientras ordenas, tocar una no la abre."));
+  }
+
+  /* El orden es el que él puso, y punto. Antes se ordenaba solo —primero lo
+     más avanzado, los logrados al final— y eso hacía imposible un orden a
+     mano: marcabas un paso y la pieza se mudaba sola. */
+  var g = el("div", "leygrid" + (ordenando ? " ordenando" : ""));
+  ds.forEach(function(d){
+    var t = tarjetaDeseo(d);
+    t.setAttribute("data-id", d.id);
+    if (ordenando) arrastrable(t, g);
+    g.appendChild(t);
+  });
   l.appendChild(g);
 }
 
