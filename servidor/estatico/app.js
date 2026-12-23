@@ -3710,6 +3710,18 @@ document.getElementById("dsLogro").addEventListener("click", function(){
   pintarLogroDeseo();
 });
 
+/* Los pasos, en orden de cuándo tocan. Los que no tienen fecha van al final
+   —igual que en proximoPaso()— porque un paso sin cuándo no puede reclamar
+   un turno. El orden NO se recalcula mientras se escribe el texto: si la
+   fila saltara de sitio a media palabra sería imposible escribir. Se ordena
+   al poner una fecha y al guardar, que es cuando no molesta. */
+function ordenaPasos(ps){
+  return (ps || []).slice().sort(function(a, b){
+    var fa = a.f || "9999-99-99", fb = b.f || "9999-99-99";
+    return fa < fb ? -1 : fa > fb ? 1 : 0;
+  });
+}
+
 function pintarPasosDeseo(){
   var c = document.getElementById("dsPasos");
   c.textContent = "";
@@ -3731,7 +3743,11 @@ function pintarPasosDeseo(){
     fe.addEventListener("click", function(){
       abrirFecha({
         titulo: ps.t || "Este paso", valor: ps.f || "", conMensual: false,
-        poner: function(f){ ps.f = f; pintarPasosDeseo(); }
+        poner: function(f){
+          ps.f = f;
+          deseoEd.pasos = ordenaPasos(deseoEd.pasos);
+          pintarPasosDeseo();
+        }
       });
     });
     var qt = el("button", "qt", "×"); qt.type = "button";
@@ -3813,7 +3829,8 @@ document.getElementById("dDeseo").addEventListener("close", function(){
   deseoEd.titulo = document.getElementById("dsTitulo").value.trim();
   deseoEd.porque = document.getElementById("dsPorque").value.trim();
   if (!deseoEd.titulo){ deseoEd = null; return; }
-  deseoEd.pasos = (deseoEd.pasos || []).filter(function(x){ return (x.t || "").trim(); });
+  deseoEd.pasos = ordenaPasos(
+    (deseoEd.pasos || []).filter(function(x){ return (x.t || "").trim(); }));
   est.deseos = est.deseos || [];
   var i = est.deseos.findIndex(function(x){ return x.id === deseoEd.id; });
   if (i < 0) est.deseos.push(deseoEd); else est.deseos[i] = deseoEd;
