@@ -905,7 +905,29 @@
   .feop.puesta{border-color:var(--tono); background:var(--tono-claro)}
   .fenom{font-size:0.875rem; color:var(--tinta)}
   .fever{font-family:var(--num); font-size:0.8125rem; font-weight:700; color:var(--tono)}
-  .fepie{margin-top:10px; font-size:0.8125rem; color:var(--tenue)}
+  .fepie{margin-top:12px; font-size:0.8125rem; color:var(--tenue)}
+
+  /* ── el calendario propio ── */
+  .cal{margin-top:7px}
+  .calcab{display:flex; align-items:center; gap:10px; margin-bottom:8px}
+  .calmes{flex:1; text-align:center; font-size:0.9375rem; font-weight:600;
+          text-transform:capitalize}
+  .calnav{width:38px; height:38px; border:1px solid var(--linea); border-radius:9px;
+          background:var(--fondo); color:var(--tono); font-size:1.25rem; line-height:1;
+          cursor:pointer; padding:0}
+  .calnav:hover{border-color:var(--tono)}
+  .calrej{display:grid; grid-template-columns:repeat(7,1fr); gap:4px}
+  .caldow{text-align:center; font-size:0.6875rem; font-weight:700; letter-spacing:.06em;
+          color:var(--tenue); padding:2px 0 4px}
+  .calvac{height:40px}
+  .caldia{height:40px; border:1px solid transparent; border-radius:9px; cursor:pointer;
+          background:var(--fondo); color:var(--tinta); font-family:var(--num);
+          font-size:0.875rem; padding:0}
+  .caldia:hover{border-color:var(--tono); color:var(--tono)}
+  .caldia.pasado{color:var(--tenue); opacity:.5}
+  .caldia.hoy{border-color:var(--linea-f); font-weight:700}
+  .caldia.puesta{background:var(--tono); border-color:var(--tono); color:#15161A;
+                 font-weight:700}
 
   /* el botón que la abre, en la fila de la meta */
   .obfe{width:100%; border:1px solid var(--linea); background:var(--hoja);
@@ -1064,8 +1086,8 @@
 <dialog id="dFecha"><form method="dialog" class="dlg">
   <h3 id="feTit">¿Para cuándo?</h3>
   <div class="featajos" id="feAtajos"></div>
-  <label style="margin-top:14px">O una fecha exacta
-    <input type="date" id="feExacta"></label>
+  <label style="margin-top:15px">O busca el día</label>
+  <div class="cal" id="feCal"></div>
   <div class="fepie" id="fePie"></div>
   <div class="acc">
     <button type="submit" class="no" value="x">Cancelar</button>

@@ -2746,11 +2746,65 @@ var ATAJOS = [
 ];
 
 /* ctx: { titulo, valor, mensual, conMensual, poner(iso), alMes(bool) } */
-var fechaCtx = null;
+var fechaCtx = null, calMes = null;
+
+var MESES_L = ["enero","febrero","marzo","abril","mayo","junio","julio",
+               "agosto","setiembre","octubre","noviembre","diciembre"];
+
+function desplazaMes(ym, n){
+  var p = ym.split("-");
+  var d = new Date(+p[0], +p[1] - 1 + n, 1, 12);
+  return d.getFullYear() + "-" + _dd(d.getMonth() + 1);
+}
+
+/* Un calendario propio y no el <input type="date"> del sistema. El nativo
+   obliga a ESCRIBIR dd/mm/aaaa —el botoncito del calendario está escondido y
+   en el teléfono abre una ruedita— y poner cincuenta y seis fechas así es lo
+   que hace que no se pongan. Acá se toca el día y listo. */
+function pintarCalendario(){
+  var c = document.getElementById("feCal");
+  c.textContent = "";
+  var p = calMes.split("-"), anio = +p[0], mes = +p[1] - 1;
+
+  var cab = el("div", "calcab");
+  var ant = el("button", "calnav", "‹"); ant.type = "button";
+  ant.addEventListener("click", function(){ calMes = desplazaMes(calMes, -1); pintarCalendario(); });
+  var sig = el("button", "calnav", "›"); sig.type = "button";
+  sig.addEventListener("click", function(){ calMes = desplazaMes(calMes, 1); pintarCalendario(); });
+  cab.appendChild(ant);
+  cab.appendChild(el("span", "calmes", MESES_L[mes] + " " + anio));
+  cab.appendChild(sig);
+  c.appendChild(cab);
+
+  var rej = el("div", "calrej");
+  ["L","M","X","J","V","S","D"].forEach(function(n){ rej.appendChild(el("span", "caldow", n)); });
+
+  /* La semana empieza en lunes, como se lee acá. getDay() devuelve 0 para
+     domingo, así que hay que correrlo. */
+  var hueco = (new Date(anio, mes, 1).getDay() + 6) % 7;
+  for (var i = 0; i < hueco; i++) rej.appendChild(el("span", "calvac"));
+
+  var ultimo = new Date(anio, mes + 1, 0).getDate();
+  for (var n = 1; n <= ultimo; n++){
+    (function(dia){
+      var f = anio + "-" + _dd(mes + 1) + "-" + _dd(dia);
+      var cls = "caldia";
+      if (f === hoyISO()) cls += " hoy";
+      if (!fechaCtx.mensual && f === fechaCtx.valor) cls += " puesta";
+      else if (f < hoyISO()) cls += " pasado";
+      var b = el("button", cls, String(dia));
+      b.type = "button";
+      b.addEventListener("click", function(){ eligeFecha(f, false); });
+      rej.appendChild(b);
+    })(n);
+  }
+  c.appendChild(rej);
+}
 
 function abrirFecha(ctx){
   fechaCtx = ctx;
   document.getElementById("feTit").textContent = ctx.titulo || "¿Para cuándo?";
+  calMes = (ctx.valor || hoyISO()).slice(0, 7);
   pintarFecha();
   document.getElementById("dFecha").showModal();
 }
@@ -2785,8 +2839,7 @@ function pintarFecha(){
     c.appendChild(m);
   }
 
-  var inp = document.getElementById("feExacta");
-  inp.value = fechaCtx.mensual ? "" : (fechaCtx.valor || "");
+  pintarCalendario();
   var pie = document.getElementById("fePie");
   var ref = fechaCtx.mensual ? finMes() : fechaCtx.valor;
   if (ref){
@@ -2804,9 +2857,6 @@ function eligeFecha(f, mensual){
   pintar();
 }
 
-document.getElementById("feExacta").addEventListener("change", function(){
-  if (this.value) eligeFecha(this.value, false);
-});
 document.getElementById("feQuitar").addEventListener("click", function(){
   eligeFecha("", false);
 });
