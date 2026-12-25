@@ -75,7 +75,38 @@ function guardar(){
 /* Trae del servidor. Solo repinta si de verdad cambió algo: si no, cada
    vuelta al app haría parpadear la pantalla y perdería el campo que Diego
    estuviera escribiendo. */
+/* ── avisar cuando el servidor tiene código nuevo ───────────────────────
+ * Este app se queda abierto días enteros. Los datos se refrescan solos con
+ * bajar(), pero el JavaScript que corre es el del día que se abrió: Diego
+ * veía anunciada una función y en su pantalla no existía, sin forma de
+ * saberlo. Se consulta junto con el estado, que ya se pide al volver a la
+ * app, así que no añade ni una vuelta extra. */
+var avisoVersion = false;
+
+function revisarVersion(){
+  if (avisoVersion || !window.VERSION_APP) return;
+  fetch("/api/version", { credentials: "same-origin" })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (!d || !d.ok || !d.version) return;
+      if (d.version <= window.VERSION_APP) return;
+      avisoVersion = true;
+      var b = el("button", "nuevav");
+      b.type = "button";
+      b.appendChild(document.createTextNode("Hay una versión nueva de la app"));
+      b.appendChild(el("b", null, "Actualizar"));
+      b.addEventListener("click", function(){
+        /* reload(true) ya no existe en navegadores modernos; lo que de
+           verdad fuerza el JS nuevo es cambiar la dirección. */
+        location.href = location.pathname + "?v=" + Date.now();
+      });
+      document.body.appendChild(b);
+    })
+    .catch(function(){});
+}
+
 function bajar(silencioso){
+  revisarVersion();
   return fetch("/api/estado", { credentials: "same-origin" })
     .then(function(r){
       if (r.status === 401){ location.href = "/entrar"; throw new Error("sesión"); }

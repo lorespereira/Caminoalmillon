@@ -40,7 +40,7 @@ SECRETO = os.environ.get("SESSION_SECRET_KEY", "")
 # El número sube a mano en cada despliegue que toque app.js o el CSS. El app
 # lo muestra al pie del menú: si Diego dice «veo la 25» y esperábamos la 26,
 # el problema es caché y no un error nuevo. Esa pista ahorró horas.
-VERSION_APP = 73
+VERSION_APP = 74
 
 app = FastAPI(title="Camino al millón")
 app.add_middleware(SessionMiddleware, secret_key=SECRETO or "solo-para-local",
@@ -341,6 +341,17 @@ def ver_foto(fid: str, request: Request):
     return Response(content=base64.b64decode(f["datos"]),
                     media_type=f.get("mime") or "image/jpeg",
                     headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@app.get("/api/version")
+def api_version(request: Request):
+    """Qué versión del código sirve el servidor ahora mismo.
+
+    Existe porque el app se queda abierto días: los datos se sincronizan
+    solos, pero el JavaScript que corre es el del día que se abrió. Sin esto
+    Diego ve una función nueva anunciada y en su pantalla no está, y no hay
+    forma de que lo sepa."""
+    return {"ok": True, "version": VERSION_APP}
 
 
 @app.get("/api/metricas")
