@@ -1025,7 +1025,89 @@
                    border-radius:5px; cursor:pointer}
   .dlg .acc .ok{background:var(--tono); color:#1A1509; font-weight:600}
   .dlg .acc .no{background:var(--raya-suave); color:var(--tenue)}
-  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  /* ═══ movimiento ═══════════════════════════════════════════════════
+     Todo corto —150 a 260 ms— a propósito. Una animación de medio segundo
+     se ve lujosa la primera vez y estorba la número cuarenta, y esta app se
+     abre varias veces al día. */
+
+  html{scroll-behavior:smooth}
+
+  /* Entrar a una pestaña: sube un poco y aparece. */
+  @keyframes entrar{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+  #lienzo.entra{animation:entrar .26s cubic-bezier(.22,.9,.3,1) both}
+
+  /* Y las tarjetas de dentro entran escalonadas, no todas de golpe. El
+     retraso se corta en la octava: más allá se nota la espera en vez del
+     movimiento. */
+  @keyframes subir{from{opacity:0; transform:translateY(12px)} to{opacity:1; transform:none}}
+  #lienzo.entra .deseo,#lienzo.entra .obfila,#lienzo.entra .hab,
+  #lienzo.entra .vid,#lienzo.entra .tarjeta{animation:subir .3s cubic-bezier(.22,.9,.3,1) both}
+  #lienzo.entra .deseo:nth-child(1),#lienzo.entra .obfila:nth-child(1),
+  #lienzo.entra .hab:nth-child(1){animation-delay:.02s}
+  #lienzo.entra .deseo:nth-child(2),#lienzo.entra .obfila:nth-child(2),
+  #lienzo.entra .hab:nth-child(2){animation-delay:.05s}
+  #lienzo.entra .deseo:nth-child(3),#lienzo.entra .obfila:nth-child(3),
+  #lienzo.entra .hab:nth-child(3){animation-delay:.08s}
+  #lienzo.entra .deseo:nth-child(4),#lienzo.entra .obfila:nth-child(4),
+  #lienzo.entra .hab:nth-child(4){animation-delay:.11s}
+  #lienzo.entra .deseo:nth-child(5),#lienzo.entra .obfila:nth-child(5),
+  #lienzo.entra .hab:nth-child(5){animation-delay:.14s}
+  #lienzo.entra .deseo:nth-child(6),#lienzo.entra .obfila:nth-child(6),
+  #lienzo.entra .hab:nth-child(6){animation-delay:.17s}
+  #lienzo.entra .deseo:nth-child(7),#lienzo.entra .obfila:nth-child(7),
+  #lienzo.entra .hab:nth-child(7){animation-delay:.2s}
+  #lienzo.entra .deseo:nth-child(n+8),#lienzo.entra .obfila:nth-child(n+8),
+  #lienzo.entra .hab:nth-child(n+8){animation-delay:.22s}
+
+  /* El dedo tiene que notar que tocó. Es el detalle que más hace que algo
+     "se sienta" fluido, y cuesta tres líneas. */
+  button{transition:transform .11s ease, background-color .15s ease,
+         border-color .15s ease, color .15s ease}
+  button:active:not(:disabled){transform:scale(.96)}
+  .deseo:active,.leymini:active{transform:scale(.985)}
+  /* Mientras se ordena manda el arrastre, no el rebote del toque. */
+  .leygrid.ordenando .deseo:active{transform:none}
+
+  /* Los diálogos entran, no aparecen de golpe. */
+  @keyframes dlgentra{from{opacity:0; transform:translateY(16px) scale(.97)}
+                      to{opacity:1; transform:none}}
+  dialog[open]{animation:dlgentra .2s cubic-bezier(.22,.9,.3,1) both}
+  dialog::backdrop{animation:fundir .2s ease both}
+  @keyframes fundir{from{opacity:0} to{opacity:1}}
+
+  /* Las barras crecen desde cero al pintarse, en vez de aparecer llenas. */
+  @keyframes crecer{from{transform:scaleX(0)} to{transform:none}}
+  #lienzo.entra .barra i,#lienzo.entra .obbarra .linea i{
+        transform-origin:left center; animation:crecer .55s cubic-bezier(.22,.9,.3,1) both;
+        animation-delay:.12s}
+
+  /* ═══ vidrio oscuro ═══════════════════════════════════════════════════
+     El reel es claro; esto es lo mismo en negro para no perder el logo. Va
+     solo en las superficies que flotan —la cabecera pegada y el recuadro
+     del día—: puesto en todas las tarjetas, el desenfoque se come la
+     batería y el teléfono se calienta. */
+  @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
+    .tope{background:rgba(13,14,17,.72);
+          -webkit-backdrop-filter:blur(18px) saturate(1.6);
+          backdrop-filter:blur(18px) saturate(1.6)}
+    .ladohoy{background:rgba(24,25,30,.62);
+             -webkit-backdrop-filter:blur(16px) saturate(1.4);
+             backdrop-filter:blur(16px) saturate(1.4);
+             border-color:rgba(255,255,255,.09)}
+    .lhcab{background:transparent}
+    dialog{background:rgba(22,23,28,.86);
+           -webkit-backdrop-filter:blur(22px) saturate(1.5);
+           backdrop-filter:blur(22px) saturate(1.5)}
+    dialog::backdrop{background:rgba(0,0,0,.45);
+                     -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px)}
+  }
+
+  /* Quien pida menos movimiento no recibe ninguno. No es un adorno de
+     accesibilidad: con mareo o migraña esto de verdad molesta. */
+  @media(prefers-reduced-motion:reduce){
+    *{transition:none!important; animation:none!important}
+    html{scroll-behavior:auto}
+  }
 </style>
 </head>
 <body>

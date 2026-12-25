@@ -3595,10 +3595,23 @@ function pideAjuste(){
 window.addEventListener("scroll", pideAjuste, { passive: true });
 window.addEventListener("resize", pideAjuste);
 
+/* La animación de entrada va SOLO al cambiar de pestaña, no en cada repintado.
+   pintar() se llama entero cada vez que se marca un hábito o se toca un paso;
+   animar ahí haría que la pantalla parpadeara a cada toque, que es lo
+   contrario de fluido. */
+var ultimaPestana = null;
+
 function pintar(){
   pintarMenu();
   var l = document.getElementById("lienzo");
   l.textContent = "";
+  var cambio = (pestana !== ultimaPestana);
+  ultimaPestana = pestana;
+  l.classList.remove("entra");
+  if (cambio){
+    void l.offsetWidth;        // reiniciar la animación: sin esto no vuelve a correr
+    l.classList.add("entra");
+  }
   l.className = "hoja-c" + (pestana === "finanzas" || pestana === "objetivos" ||
                             pestana === "ley" ? " ancha" : "");
 
