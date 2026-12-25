@@ -476,6 +476,14 @@
 
   /* ── el recuadro del día, en Inicio ── */
   .iniciogrid{display:grid; gap:18px; align-items:start}
+  /* min-width:0 NO es opcional. Un hijo de grid vale por defecto lo que mide
+     su contenido, y aquí dentro va la tira del tablero: quince piezas en fila
+     son más de 2,000 px. Sin esto el teléfono no podía encoger la columna y
+     encogía la PÁGINA ENTERA para que cupiera: todo diminuto y con barra
+     horizontal. En pantalla ancha no se veía porque allá las columnas sí se
+     declaran, y el minmax(0,1fr) hace este mismo trabajo. */
+  .inicioppal,.ladohoy{min-width:0}
+  .leyband{min-width:0}
   /* En el teléfono no existe "al costado": el recuadro va arriba del todo,
      que es donde de verdad se mira. En pantalla ancha se va a la derecha. */
   .ladohoy{order:-1}
