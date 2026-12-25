@@ -2931,6 +2931,110 @@ function textoRitmo(m){
   return ["", cola];
 }
 
+/* ── el gráfico de una meta ──────────────────────────────────────────────
+ * Curva suave con relleno, dibujada a mano en SVG como la rueda. Nada de
+ * librerías: son treinta líneas y cargar 80 KB para una línea de quince
+ * puntos no se paga.
+ *
+ * La interpolación es monótona (Fritsch–Carlson) y no una spline cualquiera:
+ * una spline normal SE PASA entre dos puntos, y en una meta eso dibujaría
+ * reseñas que nunca existieron. La monótona no inventa máximos.
+ *
+ * La escala se ajusta a los datos y NO al objetivo a propósito. La compuerta
+ * va 223 de 2,500: metiendo el objetivo en la escala, la curva sería una
+ * raya pegada al suelo y no se vería si sube o baja. Lo que falta para la
+ * meta ya lo dice el texto del ritmo, con número y todo. */
+function _tangentes(xs, ys){
+  var n = xs.length, d = [], m = [];
+  for (var i = 0; i < n - 1; i++) d.push((ys[i+1] - ys[i]) / ((xs[i+1] - xs[i]) || 1));
+  m.push(d[0]);
+  for (var i = 1; i < n - 1; i++){
+    if (d[i-1] * d[i] <= 0) m.push(0);                 // un pico: tangente plana
+    else m.push((d[i-1] + d[i]) / 2);
+  }
+  m.push(d[n-2]);
+  for (var i = 0; i < n - 1; i++){
+    if (d[i] === 0){ m[i] = 0; m[i+1] = 0; continue; }
+    var a = m[i] / d[i], b = m[i+1] / d[i];
+    var h = Math.sqrt(a*a + b*b);
+    if (h > 3){ m[i] = 3 * a * d[i] / h; m[i+1] = 3 * b * d[i] / h; }
+  }
+  return m;
+}
+
+function graficoMeta(m, ancho, alto){
+  var h = (m.hist || []).filter(function(p){ return p && p.f && p.v != null; });
+  if (h.length < 2) return null;
+  if (h.length > 40) h = h.slice(-40);
+
+  var ns = "http://www.w3.org/2000/svg";
+  var svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 " + ancho + " " + alto);
+  svg.setAttribute("width", "100%");
+  svg.setAttribute("height", alto);
+  svg.setAttribute("class", "grf");
+
+  var t0 = new Date(h[0].f + "T12:00:00").getTime();
+  var t1 = new Date(h[h.length-1].f + "T12:00:00").getTime();
+  var vs = h.map(function(p){ return +p.v; });
+  var lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs);
+  if (hi === lo){ hi = lo + 1; lo = lo - 1; }
+  var P = 6, W = ancho - P * 2, H = alto - P * 2;
+  var xs = h.map(function(p){
+    var t = new Date(p.f + "T12:00:00").getTime();
+    return P + (t1 === t0 ? W : W * (t - t0) / (t1 - t0));
+  });
+  var ys = vs.map(function(v){ return P + H - H * (v - lo) / (hi - lo); });
+
+  var mt = _tangentes(xs, ys);
+  var dd = "M " + xs[0] + " " + ys[0];
+  for (var i = 0; i < xs.length - 1; i++){
+    var dx = (xs[i+1] - xs[i]) / 3;
+    dd += " C " + (xs[i] + dx) + " " + (ys[i] + mt[i] * dx) + " " +
+                  (xs[i+1] - dx) + " " + (ys[i+1] - mt[i+1] * dx) + " " +
+                  xs[i+1] + " " + ys[i+1];
+  }
+
+  var uid = "g" + (m.id || "x").replace(/[^a-z0-9]/gi, "");
+  var defs = document.createElementNS(ns, "defs");
+  var lg = document.createElementNS(ns, "linearGradient");
+  lg.setAttribute("id", uid); lg.setAttribute("x1","0"); lg.setAttribute("y1","0");
+  lg.setAttribute("x2","0"); lg.setAttribute("y2","1");
+  [["0%", ".38"], ["100%", "0"]].forEach(function(a){
+    var st = document.createElementNS(ns, "stop");
+    st.setAttribute("offset", a[0]);
+    st.setAttribute("stop-color", "var(--tono)");
+    st.setAttribute("stop-opacity", a[1]);
+    lg.appendChild(st);
+  });
+  defs.appendChild(lg); svg.appendChild(defs);
+
+  var area = document.createElementNS(ns, "path");
+  area.setAttribute("d", dd + " L " + xs[xs.length-1] + " " + (P+H) + " L " + xs[0] + " " + (P+H) + " Z");
+  area.setAttribute("fill", "url(#" + uid + ")");
+  area.setAttribute("class", "grfarea");
+  svg.appendChild(area);
+
+  var lin = document.createElementNS(ns, "path");
+  lin.setAttribute("d", dd);
+  lin.setAttribute("fill", "none");
+  lin.setAttribute("stroke", "var(--tono)");
+  lin.setAttribute("stroke-width", "2");
+  lin.setAttribute("stroke-linecap", "round");
+  lin.setAttribute("stroke-linejoin", "round");
+  lin.setAttribute("class", "grflinea");
+  svg.appendChild(lin);
+
+  var pt = document.createElementNS(ns, "circle");
+  pt.setAttribute("cx", xs[xs.length-1]); pt.setAttribute("cy", ys[ys.length-1]);
+  pt.setAttribute("r", "3.4"); pt.setAttribute("fill", "var(--tono)");
+  pt.setAttribute("class", "grfpunto");
+  svg.appendChild(pt);
+
+  svg.setAttribute("aria-label", h.length + " registros, de " + nf(vs[0]) + " a " + nf(vs[vs.length-1]));
+  return svg;
+}
+
 function colorAvance(p){
   if (p === null) return "var(--raya)";
   if (p >= 100) return "var(--listo)";
@@ -3321,7 +3425,14 @@ function filaObjetivo(m, conProyecto){
   }
   pie.appendChild(mov);
   ritTxt = el("div", "obrit");
-  zona.appendChild(linea); zona.appendChild(pie); zona.appendChild(ritTxt);
+  zona.appendChild(linea); zona.appendChild(pie);
+  var g = graficoMeta(m, 190, 44);
+  if (g){
+    var cg = el("div", "grfcaja");
+    cg.appendChild(g);
+    zona.appendChild(cg);
+  }
+  zona.appendChild(ritTxt);
   fila.appendChild(zona);
 
   var fe = el("div", "obfecha");

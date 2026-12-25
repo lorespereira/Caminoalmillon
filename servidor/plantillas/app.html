@@ -945,6 +945,21 @@
   .obfe.sug{border-color:var(--ambar); border-style:dashed}
   .obfe.mes{border-color:var(--tono); color:var(--tono); background:var(--tono-claro)}
 
+  /* ── el gráfico de la meta ── */
+  .grfcaja{margin-top:6px; line-height:0}
+  .grf{display:block; overflow:visible}
+  /* Se dibuja sola al entrar: la línea se traza de izquierda a derecha, el
+     relleno aparece detrás y el punto del final llega al último. Sin esto es
+     una imagen estática, que es justo lo que no quería Diego. */
+  @keyframes trazar{from{stroke-dashoffset:var(--largo)} to{stroke-dashoffset:0}}
+  @keyframes aparecer{from{opacity:0} to{opacity:1}}
+  @keyframes punto{from{opacity:0; transform:scale(.2)} to{opacity:1; transform:none}}
+  #lienzo.entra .grflinea{--largo:600; stroke-dasharray:600;
+        animation:trazar .9s cubic-bezier(.3,.8,.35,1) both; animation-delay:.15s}
+  #lienzo.entra .grfarea{animation:aparecer .7s ease both; animation-delay:.5s}
+  #lienzo.entra .grfpunto{transform-origin:center; transform-box:fill-box;
+        animation:punto .3s cubic-bezier(.2,1.5,.4,1) both; animation-delay:.95s}
+
   /* ── el ritmo, debajo de la barra ── */
   .obrit{font-size:0.75rem; color:var(--tenue); margin-top:3px; line-height:1.35}
   .obrit.aldia{color:var(--listo)}
