@@ -2129,6 +2129,17 @@ function pintarAgenda(l){
   bh.addEventListener("click", function(){ mesVista = hoy.slice(0,7); diaSel = hoy; pintar(); });
   cab.appendChild(ant);
   cab.appendChild(el("div", "nom", MESES[mes] + " " + anio));
+  if (sinMes){
+    var av = el("div", "finvacio");
+    av.appendChild(el("b", null, MESES[mes] + " de " + anio + " todavía no está en tu hoja"));
+    av.appendChild(el("span", null,
+      "La app no lo inventa: en cuanto crees ese mes en tu libro de Google aparece acá solo. " +
+      "Si ya lo creaste, toca «↻ mi hoja " + anio + "»."));
+    setTimeout(function(){
+      var c = document.querySelector(".mescab");
+      if (c && c.parentNode) c.parentNode.insertBefore(av, c.nextSibling);
+    }, 0);
+  }
   cab.appendChild(sig); cab.appendChild(bh);
   l.appendChild(cab);
 
@@ -3726,6 +3737,7 @@ function refrescarHoja(anio){
 function pintarFinanzas(l){
   camposMes = []; refrescosMes = [];
   refrescarHoja(+(mesFin || hoyISO()).split("-")[0]);
+  var sinMes = FIN_SOLO_LECTURA && !(est.finanzas || {})[mesFin || hoyISO().slice(0,7)];
   var hoy = hoyISO();
   if (!mesFin) mesFin = hoy.slice(0, 7);
   var anio = +mesFin.split("-")[0], mes = +mesFin.split("-")[1] - 1;
@@ -3879,11 +3891,12 @@ function moverFin(n){
   var d = new Date(a, m, 1);
   var nuevo = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2);
 
-  /* Un mes futuro vacío no arranca en blanco: hereda las cuentas con el
-     proyectado del mes anterior como inicio, y arrastra los gastos que
-     llevan cuota (las deudas y los fijos) con la cuota ya avanzada y el
-     pagado en cero. Lo de una sola vez no se copia. */
-  if (!est.finanzas[nuevo] && est.finanzas[mesFin]){
+  /* Heredar el mes anterior SOLO si la app manda. Con la hoja de Google de
+     por medio esto era una trampa: al pasar a enero la app se inventaba el
+     mes copiando diciembre, lo guardaba, y Diego veía cifras fabricadas
+     creyendo que eran las de su hoja. Un mes que no está en la hoja tiene
+     que verse vacío y decirlo. */
+  if (!FIN_SOLO_LECTURA && !est.finanzas[nuevo] && est.finanzas[mesFin]){
     est.finanzas[nuevo] = est.finanzas[mesFin].map(function(c){
       var fijos = c.gastos.filter(function(g){ return (g.q || "").trim(); })
         .map(function(g){
