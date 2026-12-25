@@ -945,6 +945,32 @@
   .obfe.sug{border-color:var(--ambar); border-style:dashed}
   .obfe.mes{border-color:var(--tono); color:var(--tono); background:var(--tono-claro)}
 
+  /* ── la compuerta en grande ── */
+  .cmp{background:var(--hoja); border:1px solid var(--linea); border-radius:16px;
+       padding:16px 16px 14px; margin:0 0 16px}
+  .cmpcab b{display:block; font-size:1.0625rem}
+  .cmpcab span{display:block; font-size:0.8125rem; color:var(--tenue); margin-top:3px}
+  .cmpsvg{margin-top:12px; overflow:visible}
+  .cmpeje{fill:var(--tenue); font-family:var(--num); font-size:11px}
+  .cmpet{fill:#E0674F; font-family:var(--num); font-size:15px; font-weight:700}
+  .cmpetm{fill:var(--tono); font-family:var(--num); font-size:13px; font-weight:700}
+  .cmppie{display:flex; gap:10px; margin-top:14px; border-top:1px solid var(--raya);
+          padding-top:12px}
+  .cmppie div{flex:1; min-width:0}
+  .cmppie b{display:block; font-family:var(--num); font-size:1.25rem; color:var(--tinta)}
+  .cmppie div:last-child b{color:#E0674F}
+  .cmppie span{display:block; font-size:0.75rem; color:var(--tenue); margin-top:1px}
+  /* Las dos rectas se trazan al entrar; la de la meta primero y la real
+     después, para que se vea la una contra la otra y no las dos a la vez. */
+  @keyframes trazar2{from{stroke-dashoffset:760} to{stroke-dashoffset:0}}
+  #lienzo.entra .cmpmeta{stroke-dasharray:7 6}
+  #lienzo.entra .cmpreal,#lienzo.entra .cmpdic{
+        stroke-dasharray:760; animation:trazar2 1s cubic-bezier(.3,.8,.35,1) both;
+        animation-delay:.35s}
+  #lienzo.entra .cmpdic{animation-delay:.8s}
+  #lienzo.entra .cmpet,#lienzo.entra .cmpetm{animation:aparecer .4s ease both;
+        animation-delay:1.2s}
+
   /* ── el gráfico de la meta ── */
   .grfcaja{margin-top:6px; line-height:0}
   .grf{display:block; overflow:visible}

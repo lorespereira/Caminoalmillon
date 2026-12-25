@@ -3035,6 +3035,107 @@ function graficoMeta(m, ancho, alto){
   return svg;
 }
 
+/* ── la compuerta, en grande ─────────────────────────────────────────────
+ * Esta no es una meta más y por eso no vale el gráfico genérico: su cifra
+ * (visitas_mes) SE REINICIA EL DÍA 1. Dibujar la curva de diciembre
+ * estirada hasta el 31 de enero daría un aterrizaje de 324 visitas que no
+ * va a existir, porque en enero se empieza otra vez en cero.
+ *
+ * Lo que de verdad se compara son RITMOS: cuántas visitas al día trae hoy
+ * contra cuántas necesita al día para pasar la compuerta. Por eso el eje X
+ * son los días DEL MES y no un calendario corrido: encima del mismo eje
+ * caben la curva real de diciembre y la recta que haría falta en enero. */
+function porDia(hist){
+  var m = {};
+  (hist || []).forEach(function(p){ if (p && p.f && p.v != null) m[p.f] = +p.v; });
+  return Object.keys(m).sort().map(function(f){ return { f: f, v: m[f] }; });
+}
+
+function graficoCompuerta(m){
+  var h = porDia(m.hist);
+  if (h.length < 2) return null;
+  var meta = +m.objetivo || 0, fin = m.hasta;
+  if (!meta || !fin) return null;
+
+  var d0 = +h[0].f.slice(8), d1 = +h[h.length-1].f.slice(8);
+  var sube = h[h.length-1].v - h[0].v, dias = Math.max(1, d1 - d0);
+  var ritmo = sube / dias;
+  var diasMes = new Date(+fin.slice(0,4), +fin.slice(5,7), 0).getDate();
+  var hace = Math.round(ritmo * diasMes);
+  var necesita = meta / diasMes;
+  var veces = ritmo > 0 ? necesita / ritmo : 0;
+
+  var caja = el("div", "cmp");
+  var cab = el("div", "cmpcab");
+  cab.appendChild(el("b", null, "La compuerta del 31 de enero"));
+  cab.appendChild(el("span", null, "la cifra se reinicia el día 1 · lo que se compara es el ritmo"));
+  caja.appendChild(cab);
+
+  var ns = "http://www.w3.org/2000/svg";
+  var W = 680, H = 250, P = 34, PB = 26;
+  var svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.setAttribute("width", "100%"); svg.setAttribute("class", "grf cmpsvg");
+
+  function X(d){ return P + (W - P - 14) * (d - 1) / (diasMes - 1); }
+  function Y(v){ return H - PB - (H - PB - 18) * Math.min(1, v / meta); }
+
+  function crea(t, a){
+    var n = document.createElementNS(ns, t);
+    for (var k in a) n.setAttribute(k, a[k]);
+    return n;
+  }
+  /* Cuatro líneas de referencia: sin ellas no se sabe si la curva de abajo
+     son cien visitas o mil. */
+  [0, .25, .5, .75, 1].forEach(function(f){
+    svg.appendChild(crea("line", {x1:P, y1:Y(meta*f), x2:W-14, y2:Y(meta*f),
+      stroke:"var(--raya)", "stroke-width":1}));
+    var t = crea("text", {x:P-8, y:Y(meta*f)+4, "text-anchor":"end", class:"cmpeje"});
+    t.textContent = nf(Math.round(meta*f));
+    svg.appendChild(t);
+  });
+
+  // la recta que haría falta en enero
+  svg.appendChild(crea("line", {x1:X(1), y1:Y(0), x2:X(diasMes), y2:Y(meta),
+    stroke:"var(--tono)", "stroke-width":2, "stroke-dasharray":"7 6",
+    opacity:".85", class:"cmpmeta"}));
+  // a dónde llega enero con el ritmo de hoy
+  svg.appendChild(crea("line", {x1:X(1), y1:Y(0), x2:X(diasMes), y2:Y(hace),
+    stroke:"#E0674F", "stroke-width":2.5, "stroke-linecap":"round", class:"cmpreal"}));
+  // y la curva de diciembre, que es de donde sale ese ritmo
+  var dd = "M " + X(h[0].f.slice(8)) + " " + Y(h[0].v);
+  h.forEach(function(p){ dd += " L " + X(+p.f.slice(8)) + " " + Y(p.v); });
+  svg.appendChild(crea("path", {d:dd, fill:"none", stroke:"var(--tenue)",
+    "stroke-width":1.5, "stroke-dasharray":"2 4", class:"cmpdic"}));
+
+  var et = crea("text", {x:X(diasMes)-4, y:Y(hace)-10, "text-anchor":"end", class:"cmpet"});
+  et.textContent = nf(hace);
+  svg.appendChild(et);
+  var em = crea("text", {x:X(diasMes)-4, y:Y(meta)+20, "text-anchor":"end", class:"cmpetm"});
+  em.textContent = nf(meta);
+  svg.appendChild(em);
+
+  [1, Math.round(diasMes/2), diasMes].forEach(function(d){
+    var t = crea("text", {x:X(d), y:H-6, "text-anchor":"middle", class:"cmpeje"});
+    t.textContent = d;
+    svg.appendChild(t);
+  });
+  caja.appendChild(svg);
+
+  var pie = el("div", "cmppie");
+  [[nd(ritmo) + "/día", "lo que traes hoy"],
+   [nd(necesita) + "/día", "lo que haría falta"],
+   [(veces >= 10 ? Math.round(veces) : nd(veces)) + "×", "la diferencia"]
+  ].forEach(function(x){
+    var d = el("div");
+    d.appendChild(el("b", null, x[0]));
+    d.appendChild(el("span", null, x[1]));
+    pie.appendChild(d);
+  });
+  caja.appendChild(pie);
+  return caja;
+}
+
 function colorAvance(p){
   if (p === null) return "var(--raya)";
   if (p >= 100) return "var(--listo)";
@@ -3253,6 +3354,12 @@ function pintarObjetivos(l){
     var cp = el("div", "obtabla");
     pronto.forEach(function(m){ cp.appendChild(filaObjetivo(m, true)); });
     l.appendChild(cp);
+  }
+
+  var cmp = conNumeros.filter(function(m){ return /compuerta/i.test(m.titulo || ""); })[0];
+  if (cmp){
+    var gc = graficoCompuerta(cmp);
+    if (gc) l.appendChild(gc);
   }
 
   var sug = conNumeros.filter(function(m){ return m.fechaSug; }).length;
