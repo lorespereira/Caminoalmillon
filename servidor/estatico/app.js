@@ -2866,12 +2866,48 @@ function diasEntre(a, b){
   return Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000);
 }
 
+/* Visitas por día, sacadas SOLO del último mes presente en el historial.
+   Es imprescindible: el 1 de enero el contador vuelve a cero, y si se
+   midiera de punta a punta el "ritmo" saldría negativo el primer día del
+   mes y la meta se declararía hundida sin que pasara nada. */
+function ritmoDiario(m){
+  var h = porDia(m.hist);
+  if (h.length < 2) return null;
+  var ult = h[h.length - 1].f.slice(0, 7);
+  h = h.filter(function(p){ return p.f.slice(0, 7) === ult; });
+  if (h.length < 2) return null;
+  var dias = Math.max(1, (+h[h.length-1].f.slice(8)) - (+h[0].f.slice(8)));
+  return (h[h.length-1].v - h[0].v) / dias;
+}
+
+function diasDelMesDe(iso){
+  return new Date(+iso.slice(0,4), +iso.slice(5,7), 0).getDate();
+}
+
 function ritmo(m){
   var p = avance(m);
   if (p === null) return { estado: "sinnumeros" };
   if (p >= 100) return { estado: "logrado" };
 
   var falta = (+m.objetivo || 0) - (+m.actual || 0);
+
+  /* Cifra que se reinicia cada mes, con la meta puesta en un mes FUTURO.
+     Es el caso de la compuerta: 2,500 visitas EN ENERO. Lo de diciembre no
+     es avance hacia esa cifra —en enero se empieza de cero otra vez—, es
+     solo la prueba de a qué ritmo va. Por eso acá no se comparan totales
+     sino visitas por día, que es lo único que se traslada de un mes a otro. */
+  if (m.reinicia && m.hasta){
+    var r = ritmoDiario(m);
+    var dm = diasDelMesDe(m.hasta);
+    var q = { reinicia: true, dias: diasEntre(hoyISO(), m.hasta),
+              necesita: (+m.objetivo || 0) / dm, falta: falta };
+    if (r == null){ q.estado = "sinritmo"; return q; }
+    q.diario = r;
+    q.proyecta = Math.round(r * dm);
+    q.veces = r > 0 ? q.necesita / r : null;
+    q.estado = q.proyecta >= (+m.objetivo || 0) ? "aldia" : "atrasada";
+    return q;
+  }
 
   /* Una meta mensual sí se puede juzgar sin historial: el punto de partida
      es cero y el día 1, no hay nada que suponer. Es la única donde el
@@ -2916,6 +2952,15 @@ function nd(x){
 function textoRitmo(m){
   var r = ritmo(m);
   if (r.estado === "logrado")    return ["aldia",     "lograda"];
+  if (r.estado === "sinritmo")   return ["sinfecha",
+    "la cifra se reinicia cada mes · faltan registros para saber el ritmo"];
+  if (r.reinicia){
+    var cola = "necesitas " + nd(r.necesita) + "/día y traes " + nd(r.diario);
+    if (r.estado === "aldia")
+      return ["aldia", "al día · a este ritmo cierra en " + nf(r.proyecta) + "  ·  " + cola];
+    return ["atrasada", "a este ritmo cierra en " + nf(r.proyecta) + " de " +
+                        nf(+m.objetivo || 0) + "  ·  " + cola];
+  }
   if (r.estado === "sinnumeros") return ["",          ""];
   if (r.estado === "sinfecha")   return ["sinfecha",  "sin fecha · ponle una y te digo si vas a tiempo"];
   if (r.estado === "vencida")    return ["atrasada",  "venció hace " + r.dias + " día" + (r.dias === 1 ? "" : "s") +
@@ -3057,13 +3102,12 @@ function graficoCompuerta(m){
   var meta = +m.objetivo || 0, fin = m.hasta;
   if (!meta || !fin) return null;
 
-  var d0 = +h[0].f.slice(8), d1 = +h[h.length-1].f.slice(8);
-  var sube = h[h.length-1].v - h[0].v, dias = Math.max(1, d1 - d0);
-  var ritmo = sube / dias;
-  var diasMes = new Date(+fin.slice(0,4), +fin.slice(5,7), 0).getDate();
-  var hace = Math.round(ritmo * diasMes);
-  var necesita = meta / diasMes;
-  var veces = ritmo > 0 ? necesita / ritmo : 0;
+  /* Los mismos números que el texto de la fila: si el gráfico y la frase
+     de abajo se calcularan por separado, un día dirían cosas distintas. */
+  var q = ritmo(m);
+  if (!q.reinicia || q.diario == null) return null;
+  var diasMes = diasDelMesDe(fin);
+  var ritmo_ = q.diario, hace = q.proyecta, necesita = q.necesita, veces = q.veces || 0;
 
   var caja = el("div", "cmp");
   var cab = el("div", "cmpcab");
@@ -3123,7 +3167,7 @@ function graficoCompuerta(m){
   caja.appendChild(svg);
 
   var pie = el("div", "cmppie");
-  [[nd(ritmo) + "/día", "lo que traes hoy"],
+  [[nd(ritmo_) + "/día", "lo que traes hoy"],
    [nd(necesita) + "/día", "lo que haría falta"],
    [(veces >= 10 ? Math.round(veces) : nd(veces)) + "×", "la diferencia"]
   ].forEach(function(x){
@@ -3356,7 +3400,7 @@ function pintarObjetivos(l){
     l.appendChild(cp);
   }
 
-  var cmp = conNumeros.filter(function(m){ return /compuerta/i.test(m.titulo || ""); })[0];
+  var cmp = conNumeros.filter(function(m){ return m.reinicia && m.hasta; })[0];
   if (cmp){
     var gc = graficoCompuerta(cmp);
     if (gc) l.appendChild(gc);
