@@ -2508,8 +2508,24 @@ document.getElementById("dDesglose").addEventListener("close", function(){
   desgloseActual = null;
 });
 
+/* La hoja de Google manda. Diego lo decidió así el 25-dic-2026: si la app
+   también dejara escribir, cada refresco automático borraría lo escrito acá
+   sin avisar, y un día aparecería una cifra cambiada sin saber por qué.
+   Mejor que no se pueda editar que poder editar en falso. */
+var FIN_SOLO_LECTURA = true;
+
 function campo(obj, clave, numerico, alCambiar){
   var e = el("input", numerico ? "n" : null);
+  if (FIN_SOLO_LECTURA){
+    e.readOnly = true;
+    e.classList.add("solectura");
+    e.title = "Se edita en tu hoja de Google, no acá";
+    if (numerico){
+      var ver = function(){ e.value = obj[clave] ? nf(obj[clave]) : ""; };
+      ver(); camposMes.push(ver);
+    } else e.value = obj[clave] || "";
+    return e;
+  }
   if (!numerico){
     e.value = obj[clave] || "";
     e.addEventListener("change", function(){
@@ -3649,8 +3665,36 @@ function traerDeLaHoja(anio, boton){
     });
 }
 
+/* Se consulta la hoja al entrar, no en cada repintado: son siete segundos y
+   70 KB por consulta, y pintarFinanzas() corre también al cambiar de mes o
+   al abrir un desglose. Con un minuto de gracia basta para que se sienta en
+   vivo sin machacar el Apps Script. */
+var finTraido = 0, finTrayendo = false;
+
+function refrescarHoja(anio){
+  if (finTrayendo || Date.now() - finTraido < 60000) return;
+  finTrayendo = true;
+  fetch("/api/finanzas?anio=" + encodeURIComponent(anio), { credentials: "same-origin" })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      finTraido = Date.now();
+      if (!d || !d.ok || !d.finanzas) return;
+      /* Solo se guarda y se repinta si de verdad cambió algo: si no, cada
+         minuto habría una escritura al servidor y un parpadeo de pantalla. */
+      var antes = JSON.stringify(est.finanzas) + JSON.stringify(est.fijos || []);
+      Object.keys(d.finanzas).forEach(function(m){ est.finanzas[m] = d.finanzas[m]; });
+      if (d.fijos && d.fijos.length) est.fijos = d.fijos;
+      if (JSON.stringify(est.finanzas) + JSON.stringify(est.fijos || []) === antes) return;
+      guardar();
+      if (pestana === "finanzas"){ pintar(); aviso("tu hoja cambió · actualizado"); }
+    })
+    .catch(function(){ finTraido = Date.now(); })   // sin conexión: no insistir
+    .then(function(){ finTrayendo = false; });
+}
+
 function pintarFinanzas(l){
   camposMes = []; refrescosMes = [];
+  refrescarHoja(+(mesFin || hoyISO()).split("-")[0]);
   var hoy = hoyISO();
   if (!mesFin) mesFin = hoy.slice(0, 7);
   var anio = +mesFin.split("-")[0], mes = +mesFin.split("-")[1] - 1;
@@ -3663,9 +3707,14 @@ function pintarFinanzas(l){
   sig.addEventListener("click", function(){ moverFin(1); });
   var bh = el("button", "hoyb", "hoy");
   bh.addEventListener("click", function(){ mesFin = hoy.slice(0,7); pintar(); });
-  var bt = el("button", "hoyb traer", "↓ mi hoja " + anio);
-  bt.title = "Traer las finanzas de " + anio + " desde tu libro de Google";
-  bt.addEventListener("click", function(){ traerDeLaHoja(anio, bt); });
+  var bt = el("button", "hoyb traer", "↻ mi hoja " + anio);
+  bt.title = "Tu hoja de Google manda. Esto la vuelve a consultar ahora mismo.";
+  bt.addEventListener("click", function(){
+    finTraido = 0;                       // saltarse el minuto de gracia
+    bt.textContent = "consultando…"; bt.disabled = true;
+    refrescarHoja(anio);
+    setTimeout(function(){ bt.textContent = "↻ mi hoja " + anio; bt.disabled = false; }, 9000);
+  });
   cab.appendChild(ant);
   cab.appendChild(el("div", "nom", MESES[mes] + " " + anio));
   cab.appendChild(sig); cab.appendChild(bh); cab.appendChild(bt);

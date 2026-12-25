@@ -945,6 +945,12 @@
   .obfe.sug{border-color:var(--ambar); border-style:dashed}
   .obfe.mes{border-color:var(--tono); color:var(--tono); background:var(--tono-claro)}
 
+  /* Las celdas de finanzas se leen, no se escriben: la hoja de Google manda.
+     Se marcan sin cursor de texto y sin foco para que el dedo no espere
+     poder escribir y se quede esperando. */
+  input.solectura{cursor:default; caret-color:transparent}
+  input.solectura:focus{outline:none; background:transparent}
+
   /* ── la compuerta en grande ── */
   .cmp{background:var(--hoja); border:1px solid var(--linea); border-radius:16px;
        padding:16px 16px 14px; margin:0 0 16px}
