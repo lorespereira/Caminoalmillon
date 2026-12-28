@@ -2151,16 +2151,24 @@ function pintarHoy(l){
     b.addEventListener("click", function(){ editar(p.id, "estado", "hecha"); });
     c.appendChild(b);
     l.appendChild(c);
+
+    /* Arriba podía decir «2 para hoy» y acá salía una sola cosa. La tarjeta
+       grande se queda con una —para eso es, para enfocar— pero ahora dice
+       cuántas más hay en vez de callárselo. */
+    var hoy2 = hoyISO();
+    var masHoy = pend.filter(function(i){ return i.fecha && i.fecha <= hoy2; }).length - 1;
+    if (masHoy > 0){
+      var m = el("button", "hoymas",
+        "y " + masHoy + (masHoy === 1 ? " más para hoy" : " más para hoy"));
+      m.type = "button";
+      m.addEventListener("click", function(){ abrirLista("hoy"); });
+      l.appendChild(m);
+    }
   }
 
-  var tot = est.items.filter(function(i){ return i.tipo === "pendiente"; }).length;
-  var hechas = tot - pend.length;
-  var a = el("div", "avance");
-  a.appendChild(el("span", null, hechas + " de " + tot + " hechas"));
-  var ba = el("span", "barra"); var ib = el("i");
-  ib.style.width = tot ? (hechas / tot * 100) + "%" : "0";
-  ba.appendChild(ib); a.appendChild(ba);
-  l.appendChild(a);
+  /* Acá había una barra que decía «11 de 22 hechas». Es EXACTAMENTE la
+     tercera cifra de arriba, que además ahora abre su lista. Dos veces el
+     mismo número en una pantalla no informa: hace dudar de cuál es el bueno. */
   l.appendChild(nubeAviso);
 
   if (pend.length > 1){
