@@ -2174,6 +2174,13 @@ function pintarHoy(l){
   if (pend.length > 1){
     l.appendChild(seccion("Lo que viene", pend.slice(1, 9), null, null));
   }
+
+  /* Apuntar sin salir de Inicio. Va al final y no arriba: lo primero que uno
+     quiere de esta pantalla es ver, no escribir. */
+  var ap = el("button", "apuntar", "+ Apuntar algo");
+  ap.type = "button";
+  ap.addEventListener("click", function(){ nuevoItem(null, "pendiente"); });
+  l.appendChild(ap);
 }
 
 function textoFecha(f){
@@ -4293,13 +4300,42 @@ document.getElementById("dDeseo").addEventListener("close", function(){
 });
 
 var pendienteNuevo = null;
+/* Elegir proyecto solo cuando no se sabe cuál. Desde un proyecto no tiene
+   sentido preguntarlo —ya estás dentro— pero desde Inicio sí: si no, para
+   apuntar algo hay que entrar primero a algún sitio, y lo que se apunta de
+   pasada no llega a apuntarse nunca. */
+function pintarProyNuevo(){
+  var c = document.getElementById("nProy");
+  if (!c) return;
+  c.textContent = "";
+  if (pendienteNuevo.proy){ c.style.display = "none"; return; }
+  c.style.display = "";
+  (est.proyectos || []).forEach(function(pr){
+    var b = el("button", "nprop" + (pr.id === pendienteNuevoProy ? " puesta" : ""), pr.nombre);
+    b.type = "button";
+    b.addEventListener("click", function(){ pendienteNuevoProy = pr.id; pintarProyNuevo(); });
+    c.appendChild(b);
+  });
+}
+
+var pendienteNuevoProy = null;
+
 function nuevoItem(pid, tipo, fecha, hora){
   pendienteNuevo = { proy: pid, tipo: tipo, fecha: fecha || "", hora: hora || "" };
-  document.getElementById("nTit").textContent = "Agregar en " + TIPOS[tipo];
+  if (!pid){
+    /* Por defecto lo personal: es lo que uno apunta de pasada desde Inicio.
+       Si no existiera ese proyecto, el primero de la lista. */
+    var mio = (est.proyectos || []).filter(function(x){ return /m[ií]o/i.test(x.nombre); })[0];
+    if (!pendienteNuevoProy)
+      pendienteNuevoProy = (mio || (est.proyectos || [])[0] || {}).id || "";
+  }
+  document.getElementById("nTit").textContent =
+    pid ? "Agregar en " + TIPOS[tipo] : "Apuntar algo";
   document.getElementById("nTitulo").value = "";
   document.getElementById("nCuerpo").value = "";
   document.getElementById("nFecha").value = pendienteNuevo.fecha || "";
   document.getElementById("nHora").value = pendienteNuevo.hora || "";
+  pintarProyNuevo();
   document.getElementById("dNuevo").showModal();
 }
 document.getElementById("dNuevo").addEventListener("close", function(){
@@ -4307,7 +4343,8 @@ document.getElementById("dNuevo").addEventListener("close", function(){
   var t = document.getElementById("nTitulo").value.trim();
   if (!t) return;
   var max = est.items.reduce(function(m,x){ return Math.max(m, x.orden||0); }, 0);
-  est.items.push({ id: uid(), proy: pendienteNuevo.proy, tipo: pendienteNuevo.tipo,
+  est.items.push({ id: uid(), proy: pendienteNuevo.proy || pendienteNuevoProy,
+    tipo: pendienteNuevo.tipo,
     titulo: t, cuerpo: document.getElementById("nCuerpo").value, estado: "pendiente",
     fecha: document.getElementById("nFecha").value || "",
     hora: document.getElementById("nHora").value || "", orden: max + 10 });
