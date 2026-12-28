@@ -1,0 +1,79 @@
+[
+ {
+  "id": "i100",
+  "proy": "consultorio",
+  "tipo": "pendiente",
+  "fecha": "2026-12-12",
+  "orden": 100,
+  "cuerpo": "En casa, celular vertical a la altura de los ojos, luz de frente.\nLee desde la Mac. Cámbiate de polo cada dos o tres.",
+  "estado": "pendiente",
+  "titulo": "Grabar · 01 Por qué duele más de noche",
+  "hechoEl": ""
+ },
+ {
+  "id": "i110",
+  "proy": "consultorio",
+  "tipo": "pendiente",
+  "fecha": "2026-12-12",
+  "orden": 110,
+  "cuerpo": "En casa, celular vertical a la altura de los ojos, luz de frente.\nLee desde la Mac. Cámbiate de polo cada dos o tres.",
+  "estado": "pendiente",
+  "titulo": "Grabar · 02 Lo que cuesta esperar",
+  "hechoEl": ""
+ },
+ {
+  "id": "i120",
+  "proy": "consultorio",
+  "tipo": "pendiente",
+  "fecha": "2026-12-12",
+  "orden": 120,
+  "cuerpo": "En casa, celular vertical a la altura de los ojos, luz de frente.\nLee desde la Mac. Cámbiate de polo cada dos o tres.",
+  "estado": "pendiente",
+  "titulo": "Grabar · 03 El blanqueamiento y el esmalte",
+  "hechoEl": ""
+ },
+ {
+  "id": "i130",
+  "proy": "consultorio",
+  "tipo": "pendiente",
+  "fecha": "2026-12-12",
+  "orden": 130,
+  "cuerpo": "En casa, celular vertical a la altura de los ojos, luz de frente.\nLee desde la Mac. Cámbiate de polo cada dos o tres.",
+  "estado": "pendiente",
+  "titulo": "Grabar · 04 Las encías no deben sangrar",
+  "hechoEl": ""
+ },
+ {
+  "id": "i140",
+  "proy": "consultorio",
+  "tipo": "pendiente",
+  "fecha": "2026-12-12",
+  "orden": 140,
+  "cuerpo": "En casa, celular vertical a la altura de los ojos, luz de frente.\nLee desde la Mac. Cámbiate de polo cada dos o tres.",
+  "estado": "pendiente",
+  "titulo": "Grabar · 05 «Matar el nervio»",
+  "hechoEl": ""
+ },
+ {
+  "id": "i150",
+  "proy": "consultorio",
+  "tipo": "pendiente",
+  "fecha": "2026-12-12",
+  "orden": 150,
+  "cuerpo": "En casa, celular vertical a la altura de los ojos, luz de frente.\nLee desde la Mac. Cámbiate de polo cada dos o tres.",
+  "estado": "pendiente",
+  "titulo": "Grabar · 06 Cuánto dura una carilla",
+  "hechoEl": ""
+ },
+ {
+  "id": "i160",
+  "proy": "consultorio",
+  "tipo": "pendiente",
+  "fecha": "2026-12-12",
+  "orden": 160,
+  "cuerpo": "En casa, celular vertical a la altura de los ojos, luz de frente.\nLee desde la Mac. Cámbiate de polo cada dos o tres.\nEste es la demostración del servicio de presupuestos.",
+  "estado": "pendiente",
+  "titulo": "Grabar · 07 Por qué el presupuesto parece caro",
+  "hechoEl": ""
+ }
+]

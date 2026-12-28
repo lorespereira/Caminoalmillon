@@ -904,6 +904,35 @@
            text-transform:uppercase; color:var(--tenue); margin:26px 0 8px}
   .obtabla{background:var(--hoja); border:1px solid var(--linea-f); border-radius:7px;
            overflow:hidden; margin-bottom:6px}
+  /* ── la lista detrás de cada cifra de Inicio ── */
+  .resumen .rescifra{background:var(--hoja); border:1px solid var(--raya); border-radius:6px;
+        padding:11px 12px; text-align:left; font-family:inherit; cursor:pointer; display:block;
+        width:100%}
+  .resumen .rescifra:hover{border-color:var(--tono)}
+  .licab{display:flex; align-items:baseline; gap:10px; margin-bottom:4px}
+  .licab h3{margin:0}
+  .licab span{font-family:var(--num); font-size:0.8125rem; color:var(--tenue)}
+  /* Alto limitado y scroll propio: con dieciocho pendientes el diálogo se
+     salía de la pantalla y el botón de cerrar quedaba inalcanzable. */
+  .licuerpo{margin-top:10px; max-height:min(58vh,520px); overflow-y:auto;
+        overscroll-behavior:contain}
+  .lifila{display:flex; align-items:flex-start; gap:11px; padding:10px 2px;
+        border-bottom:1px solid var(--raya)}
+  .lifila:last-child{border-bottom:0}
+  .limk{flex:none; width:26px; height:26px; margin-top:2px; border-radius:7px;
+        border:1.5px solid var(--linea); background:var(--fondo); cursor:pointer; padding:0}
+  .limk:hover{border-color:var(--tono)}
+  .limk.hecho{border-color:var(--listo); color:var(--listo); background:transparent;
+        display:flex; align-items:center; justify-content:center; font-size:0.875rem;
+        cursor:default}
+  .limid{flex:1; min-width:0; background:transparent; border:0; text-align:left;
+        font-family:inherit; cursor:pointer; padding:0; color:inherit}
+  .linom{font-size:0.9375rem; line-height:1.35}
+  .lifila.ok .linom{color:var(--tenue); text-decoration:line-through}
+  .lipie{font-size:0.75rem; color:var(--tenue); margin-top:3px}
+  .lipie.tarde{color:var(--ambar)}
+  .livacio{color:var(--tenue); font-size:0.9375rem; padding:18px 2px}
+
   /* ── elegir fecha con atajos ── */
   .featajos{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px}
   .feop{display:flex; flex-direction:column; align-items:flex-start; gap:2px;
@@ -1215,6 +1244,13 @@
     <button type="button" class="no" id="hbBorrar">Quitar</button>
     <button type="submit" class="ok" value="ok">Guardar</button></div>
 </form></dialog>
+
+<dialog id="dLista"><div class="dlg dlg-ancho">
+  <div class="licab"><h3 id="liTit">Pendientes</h3><span id="liN"></span></div>
+  <div class="licuerpo" id="liCuerpo"></div>
+  <div class="acc"><form method="dialog" style="margin:0">
+    <button class="no" value="x">Cerrar</button></form></div>
+</div></dialog>
 
 <dialog id="dFecha"><form method="dialog" class="dlg">
   <h3 id="feTit">¿Para cuándo?</h3>

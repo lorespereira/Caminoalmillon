@@ -193,6 +193,78 @@ function deProyecto(pid, tipo){
     .filter(function(i){ return i.proy === pid && i.tipo === tipo; })
     .sort(function(a,b){ return (a.orden||0) - (b.orden||0); });
 }
+/* ── la lista detrás de cada cifra ──────────────────────────────────────
+ * Se abre en diálogo y no en una pestaña nueva a propósito: esto se mira
+ * de pasada desde Inicio y hay que poder cerrarlo y seguir donde estabas.
+ * Las pendientes se pueden marcar desde acá mismo, que es para lo que uno
+ * abre una lista de pendientes. */
+function abrirLista(cual){
+  var hoy = hoyISO();
+  var pend = pendientesTodos();
+  var datos, titulo;
+  if (cual === "hoy"){
+    datos = pend.filter(function(i){ return i.fecha && i.fecha <= hoy; });
+    titulo = "Para hoy";
+  } else if (cual === "pend"){
+    datos = pend;
+    titulo = "Pendientes";
+  } else {
+    datos = est.items.filter(function(i){ return i.tipo === "pendiente" && i.estado === "hecha"; })
+      .sort(function(a, b){ return (b.hechoEl || "") < (a.hechoEl || "") ? -1 : 1; });
+    titulo = "Hechas";
+  }
+  document.getElementById("liTit").textContent = titulo;
+  document.getElementById("liN").textContent =
+    datos.length + (datos.length === 1 ? " cosa" : " cosas");
+  pintarLista(datos, cual);
+  document.getElementById("dLista").showModal();
+}
+
+function pintarLista(datos, cual){
+  var c = document.getElementById("liCuerpo");
+  var hoy = hoyISO();
+  c.textContent = "";
+  if (!datos.length){
+    c.appendChild(el("div", "livacio",
+      cual === "hoy" ? "Nada con fecha de hoy. Día limpio."
+      : cual === "pend" ? "No te queda nada pendiente."
+      : "Todavía no has marcado ninguna."));
+    return;
+  }
+  datos.forEach(function(it){
+    var f = el("div", "lifila" + (it.estado === "hecha" ? " ok" : ""));
+    if (it.estado !== "hecha"){
+      var mk = el("button", "limk");
+      mk.type = "button";
+      mk.title = "Marcar como hecha";
+      mk.addEventListener("click", function(){
+        it.estado = "hecha"; it.hechoEl = hoy;
+        guardar();
+        abrirLista(cual);          // se recalcula: la cifra de arriba cambió
+        pintar();
+      });
+      f.appendChild(mk);
+    } else f.appendChild(el("span", "limk hecho", "✓"));
+
+    var mid = el("button", "limid");
+    mid.type = "button";
+    mid.appendChild(el("div", "linom", it.titulo || ""));
+    var pie = proyNombre(it.proy);
+    if (it.fecha){
+      var dd = diasEntre(hoy, it.fecha);
+      pie += " · " + (dd < 0 ? "hace " + (-dd) + " días"
+                    : dd === 0 ? "hoy" : "en " + dd + " días");
+    } else if (it.hechoEl) pie += " · " + fechaCorta(it.hechoEl);
+    mid.appendChild(el("div", "lipie" + (it.fecha && it.fecha < hoy ? " tarde" : ""), pie));
+    mid.addEventListener("click", function(){
+      document.getElementById("dLista").close();
+      pestana = it.proy; pintar(); window.scrollTo(0, 0);
+    });
+    f.appendChild(mid);
+    c.appendChild(f);
+  });
+}
+
 function pendientesTodos(){
   var hoy = hoyISO();
   return est.items
@@ -1993,12 +2065,18 @@ function pintarInicio(l){
 
   var total = est.items.filter(function(i){ return i.tipo === "pendiente"; }).length;
   var hechas = total - pend.length;
+  /* Las tres cifras se tocan y abren su lista. Antes eran un marcador:
+     decían 18 pendientes y para saber CUÁLES había que ir proyecto por
+     proyecto. Un número sin la forma de llegar a lo que cuenta no sirve. */
   var r = el("div", "resumen");
-  [[String(deHoy.length), "para hoy"], [String(pend.length), "pendientes"],
-   [String(hechas) + "/" + total, "hechas"]].forEach(function(x){
-    var d = el("div");
+  [[String(deHoy.length), "para hoy", "hoy"],
+   [String(pend.length), "pendientes", "pend"],
+   [String(hechas) + "/" + total, "hechas", "hechas"]].forEach(function(x){
+    var d = el("button", "rescifra");
+    d.type = "button";
     d.appendChild(el("span", "n", x[0]));
     d.appendChild(el("span", "e", x[1]));
+    d.addEventListener("click", function(){ abrirLista(x[2]); });
     r.appendChild(d);
   });
   l.appendChild(r);
