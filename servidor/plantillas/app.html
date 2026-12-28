@@ -905,9 +905,13 @@
   .obtabla{background:var(--hoja); border:1px solid var(--linea-f); border-radius:7px;
            overflow:hidden; margin-bottom:6px}
   /* ── la lista detrás de cada cifra de Inicio ── */
+  /* color e -webkit-appearance NO son adorno. Un <button> no hereda el color
+     del texto: usa el del navegador, que en este fondo oscuro es negro sobre
+     negro. La etiqueta de abajo sí se veía porque tiene color propio, y por
+     eso el fallo parecía «solo los números». */
   .resumen .rescifra{background:var(--hoja); border:1px solid var(--raya); border-radius:6px;
         padding:11px 12px; text-align:left; font-family:inherit; cursor:pointer; display:block;
-        width:100%}
+        width:100%; color:var(--tinta); appearance:none; -webkit-appearance:none}
   .resumen .rescifra:hover{border-color:var(--tono)}
   .licab{display:flex; align-items:baseline; gap:10px; margin-bottom:4px}
   .licab h3{margin:0}
