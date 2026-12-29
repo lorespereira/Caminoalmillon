@@ -932,6 +932,19 @@
   .licab{display:flex; align-items:baseline; gap:10px; margin-bottom:4px}
   .licab h3{margin:0}
   .licab span{font-family:var(--num); font-size:0.8125rem; color:var(--tenue)}
+  .liord{margin-left:auto; border:1px solid var(--linea); background:transparent;
+        color:var(--tenue); border-radius:20px; padding:5px 12px; font-size:0.8125rem;
+        font-family:inherit; cursor:pointer}
+  .liord.puesta{border-color:var(--tono); color:var(--tono); background:var(--tono-claro)}
+  /* touch-action solo con el modo puesto: si no, la lista no se podría
+     recorrer con el dedo. */
+  .licuerpo.ordenando .lifila{touch-action:none; cursor:grab; user-select:none;
+        -webkit-user-select:none; align-items:center;
+        border:1px solid var(--linea); border-radius:10px; margin-bottom:6px;
+        padding:11px 12px; background:var(--hoja)}
+  .licuerpo.ordenando .lifila.agarrada{cursor:grabbing; border-color:var(--tono);
+        box-shadow:0 10px 26px rgba(0,0,0,.5); position:relative; z-index:3}
+  .liasa{flex:none; color:var(--tenue); font-size:1.0625rem; letter-spacing:-2px}
   /* Alto limitado y scroll propio: con dieciocho pendientes el diálogo se
      salía de la pantalla y el botón de cerrar quedaba inalcanzable. */
   .licuerpo{margin-top:10px; max-height:min(58vh,520px); overflow-y:auto;
@@ -1267,7 +1280,8 @@
 </form></dialog>
 
 <dialog id="dLista"><div class="dlg dlg-ancho">
-  <div class="licab"><h3 id="liTit">Pendientes</h3><span id="liN"></span></div>
+  <div class="licab"><h3 id="liTit">Pendientes</h3><span id="liN"></span>
+    <button type="button" class="liord" id="liOrd">ordenar</button></div>
   <div class="licuerpo" id="liCuerpo"></div>
   <div class="acc"><form method="dialog" style="margin:0">
     <button class="no" value="x">Cerrar</button></form></div>

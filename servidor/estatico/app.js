@@ -206,7 +206,11 @@ function abrirLista(cual){
     datos = pend.filter(function(i){ return i.fecha && i.fecha <= hoy; });
     titulo = "Para hoy";
   } else if (cual === "pend"){
-    datos = pend;
+    /* Acá manda TU orden y no la fecha. Las dos vistas tienen trabajos
+       distintos: «Para hoy» contesta qué urge, y «Pendientes» es tu lista,
+       la que ordenas tú. Si esta también se reordenara sola por fecha,
+       arrastrar no serviría de nada: al soltar volvería a saltar. */
+    datos = pend.slice().sort(function(a, b){ return (a.orden || 0) - (b.orden || 0); });
     titulo = "Pendientes";
   } else {
     datos = est.items.filter(function(i){ return i.tipo === "pendiente" && i.estado === "hecha"; })
@@ -216,9 +220,73 @@ function abrirLista(cual){
   document.getElementById("liTit").textContent = titulo;
   document.getElementById("liN").textContent =
     datos.length + (datos.length === 1 ? " cosa" : " cosas");
+  var bo = document.getElementById("liOrd");
+  /* Solo en «Pendientes»: en «Para hoy» manda la fecha y en «Hechas» el
+     orden no significa nada. */
+  bo.style.display = (cual === "pend" && datos.length > 1) ? "" : "none";
+  bo.textContent = ordenandoLista ? "listo" : "ordenar";
+  bo.className = ordenandoLista ? "liord puesta" : "liord";
   pintarLista(datos, cual);
   document.getElementById("dLista").showModal();
 }
+
+/* Arrastrar en la lista. Mismo criterio que el tablero: el dedo mueve la
+   fila solo con el modo encendido, porque para que arrastre en vez de
+   desplazar la página hay que apagar el scroll ANTES del gesto. */
+var ordenandoLista = false;
+
+function arrastrarFila(nodo, caja){
+  var vivo = false, px = 0, py = 0;
+  nodo.addEventListener("pointerdown", function(e){
+    if (e.button != null && e.button !== 0) return;
+    vivo = true; px = e.clientX; py = e.clientY;
+    try { nodo.setPointerCapture(e.pointerId); } catch (err){}
+    nodo.classList.add("agarrada");
+    e.preventDefault();
+  });
+  nodo.addEventListener("pointermove", function(e){
+    if (!vivo) return;
+    nodo.style.transform = "translateY(" + (e.clientY - py) + "px)";
+    var ns = Array.prototype.slice.call(caja.children);
+    var otro = null;
+    for (var i = 0; i < ns.length; i++){
+      if (ns[i] === nodo) continue;
+      var r = ns[i].getBoundingClientRect();
+      if (e.clientY >= r.top && e.clientY <= r.bottom){ otro = ns[i]; break; }
+    }
+    if (!otro) return;
+    if (ns.indexOf(otro) < ns.indexOf(nodo)) caja.insertBefore(nodo, otro);
+    else caja.insertBefore(nodo, otro.nextSibling);
+    py = e.clientY;
+    nodo.style.transform = "";
+  });
+  function soltar(){
+    if (!vivo) return;
+    vivo = false;
+    nodo.style.transform = "";
+    nodo.classList.remove("agarrada");
+    guardarOrdenLista(caja);
+  }
+  nodo.addEventListener("pointerup", soltar);
+  nodo.addEventListener("pointercancel", soltar);
+}
+
+function guardarOrdenLista(caja){
+  /* Se renumera de diez en diez para dejar sitio entre medias: así, si
+     mañana algo entra por otro lado, no hay que tocar toda la lista. */
+  var n = 10;
+  Array.prototype.forEach.call(caja.children, function(f){
+    var id = f.getAttribute("data-id");
+    var it = est.items.filter(function(x){ return x.id === id; })[0];
+    if (it){ it.orden = n; n += 10; }
+  });
+  guardar();
+}
+
+document.getElementById("liOrd").addEventListener("click", function(){
+  ordenandoLista = !ordenandoLista;
+  abrirLista("pend");
+});
 
 function pintarLista(datos, cual){
   var c = document.getElementById("liCuerpo");
@@ -231,8 +299,17 @@ function pintarLista(datos, cual){
       : "Todavía no has marcado ninguna."));
     return;
   }
+  c.className = "licuerpo" + (ordenandoLista && cual === "pend" ? " ordenando" : "");
   datos.forEach(function(it){
     var f = el("div", "lifila" + (it.estado === "hecha" ? " ok" : ""));
+    f.setAttribute("data-id", it.id);
+    if (ordenandoLista && cual === "pend"){
+      arrastrarFila(f, c);
+      f.appendChild(el("span", "liasa", "⠿"));
+      f.appendChild(el("div", "linom", it.titulo || ""));
+      c.appendChild(f);
+      return;
+    }
     if (it.estado !== "hecha"){
       var mk = el("button", "limk");
       mk.type = "button";
